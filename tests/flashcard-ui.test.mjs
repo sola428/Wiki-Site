@@ -3,21 +3,22 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import * as Vue from 'vue'
 import { parse, compileScript } from '@vue/compiler-sfc'
+import { countsKey, loadCounts } from '../.vitepress/theme/flashcard-counts.mjs'
 import { loadHistory, storageKey } from '../.vitepress/theme/flashcard-state.mjs'
 
 const componentUrl = new URL('../.vitepress/theme/Flashcards.vue', import.meta.url)
 const fixture = [{ path: 'deck.md', title: 'HTML単語帳', technology: 'HTML', purposes: ['Web制作'], cards: [1, 2].map(i => ({
-  id: 'HTML-00' + i, level: 1, questionHtml: '問題' + i, answerHtml: '答え' + i, dependsOn: []
+  id: 'HTML-00' + i, level: 1, questionHtml: '問題' + i, answerHtml: '答え' + i, referenceHtml: '<p>補足 <a href="/reference.html">参照記事</a></p>', dependsOn: []
 })) }]
 const moduleUrl = source => 'data:text/javascript;base64,' + Buffer.from(source).toString('base64')
 const mockData = moduleUrl('export const data = ' + JSON.stringify(fixture))
 const mockVitePress = moduleUrl('export const useData = () => globalThis.__flashcardUiData; export const withBase = value => value')
-async function compileComponent(componentUrl) {
+async function compileComponent(componentUrl, testFixture = fixture) {
 const { descriptor } = parse(fs.readFileSync(componentUrl, 'utf8'))
 const compiled = compileScript(descriptor, { id: 'flashcard-ui-test', inlineTemplate: true }).content
   .replace(/from (['"])vue\1/g, 'from ' + JSON.stringify(import.meta.resolve('vue')))
   .replace(/from (['"])vitepress\1/g, 'from ' + JSON.stringify(mockVitePress))
-  .replace(/from (['"])\.\.\/flashcards\.data\.js\1/g, 'from ' + JSON.stringify(mockData))
+  .replace(/from (['"])\.\.\/flashcards\.data\.js\1/g, 'from ' + JSON.stringify(moduleUrl('export const data = ' + JSON.stringify(testFixture))))
   .replace(/from (['"])(\.{1,2}\/[^'"]+)\1/g, (_all, _quote, relative) => 'from ' + JSON.stringify(new URL(relative, componentUrl).href))
 return (await import(moduleUrl(compiled))).default
 
@@ -46,7 +47,7 @@ function mount(component = Component, initial = null) {
   globalThis.__flashcardUiData = { page: Vue.ref({ relativePath: 'deck.md' }) }
   const renderer = Vue.createRenderer({
     createElement(tag) {
-      const node = { tag, children: [], props: {}, style: {}, addEventListener() {}, removeEventListener() {}, focus() {} }
+      const node = { tag, children: [], props: {}, style: {}, addEventListener() {}, removeEventListener() {}, focus() {}, showModal() { this.open = true }, close() { this.open = false } }
       Object.defineProperty(node, 'options', { get: () => node.children.filter(child => child.tag === 'option') })
       return node
     },
@@ -276,7 +277,7 @@ test('ArrowUp goes to the previous card, hides its answer and keeps editing keys
     await Vue.nextTick()
     assert.equal(view.byClass('prompt').props.innerHTML, '問題1')
     assert.equal(view.byClass('answer'), undefined)
-    assert.equal(view.values.size, 1)
+    assert.equal(view.values.size, 2)
   } finally { view.dispose() }
 })
 
@@ -288,7 +289,10 @@ test('reset stays short and its learned-list link follows it in the same action 
     assert.equal(view.byClass('reset').text, 'リセット')
     const link = view.byClass('learned-link')
     assert.equal(link.text, '覚えたリスト')
-    assert.equal(link.props.href, '/09_暗記/01_覚えたリスト.html')
+    assert.equal(link.tag, 'button')
+    link.props.onClick()
+    await Vue.nextTick()
+    assert.equal(view.byClass('history-modal').open, true)
     assert(actions.children.indexOf(view.byClass('reset')) < actions.children.indexOf(link))
   } finally { view.dispose() }
 })
@@ -413,7 +417,7 @@ test('right swipes restore learned questions from the card and the completion pa
     await Vue.nextTick()
     view.press('ArrowRight')
     await Vue.nextTick()
-    swipeRight(view.byClass('card'))
+    swipeRight(view.byClass('swipe-area'))
     await Vue.nextTick()
     assert.equal(view.byClass('prompt').props.innerHTML, '問題1')
     assert.equal(loadHistory(() => view.storage).history['HTML-001'], false)
@@ -471,19 +475,22 @@ test('selecting question text does not flip it and normal clicks still flip', as
 })
 
 test('start-question selector changes the displayed original number without writing learning history', async () => {
-  const view = mount()
+  const larger = structuredClone(fixture)
+  larger[0].cards = Array.from({length:21}, (_,i)=>({...fixture[0].cards[0],id:'HTML-'+String(i+1).padStart(3,'0'),questionHtml:'問題'+(i+1)}))
+  const view = mount(await compileComponent(componentUrl, larger))
   try {
     await Vue.nextTick()
     const selector = () => view.byClass('start-question')
-    selector().props.onChange({ target: { value: '2' } })
+    assert.deepEqual(selector().options.map(option=>option.props.value),[0,1,11,21])
+    selector().props.onChange({ target: { value: '11' } })
     await Vue.nextTick()
-    assert.equal(selector().props.value, 2)
-    assert.equal(view.byClass('prompt').props.innerHTML, '問題2')
-    assert.equal(view.byClass('question-number').text, '問題2/2')
+    assert.equal(selector().props.value, 11)
+    assert.equal(view.byClass('prompt').props.innerHTML, '問題11')
+    assert.equal(view.byClass('question-number').text, '問題11/21')
     assert.equal(view.values.size, 0)
     view.press('ArrowUp')
     await Vue.nextTick()
-    assert.equal(view.byClass('prompt').props.innerHTML, '問題2')
+    assert.equal(view.byClass('prompt').props.innerHTML, '問題11')
     selector().props.onChange({ target: { value: '1' } })
     await Vue.nextTick()
     assert.equal(view.byClass('prompt').props.innerHTML, '問題1')
@@ -496,4 +503,115 @@ test('start-question selector changes the displayed original number without writ
     assert.equal(known.byClass('prompt').props.innerHTML, '問題2')
     assert.deepEqual(loadHistory(() => known.storage).history, { 'HTML-001': true })
   } finally { known.dispose() }
+})
+
+test('answer content belongs to the extended swipe area and preserves selection, links and vertical scrolling', async () => {
+  const view = mount()
+  try {
+    await Vue.nextTick()
+    window.getSelection = () => ({ isCollapsed: true })
+    const swipe = async (dx, dy = 0, target = {}) => {
+      const area = view.byClass('swipe-area')
+      const event = { pointerType: 'touch', pointerId: 1, clientX: 200, clientY: 200, target }
+      area.props.onPointerdownPassive(event)
+      area.props.onPointerup({ ...event, clientX: 200 + dx, clientY: 200 + dy })
+      await Vue.nextTick()
+    }
+    view.press('ArrowDown')
+    await Vue.nextTick()
+    let parent = view.byClass('answer')
+    while (parent && !hasClass(parent, 'swipe-area')) parent = parent.parent
+    assert.equal(parent, view.byClass('swipe-area'))
+    assert.equal(view.byClass('references').parent, view.byClass('swipe-area'))
+    await swipe(-120)
+    assert.equal(view.byClass('prompt').props.innerHTML, '問題2')
+    assert.equal(view.byClass('answer'), undefined)
+    view.press('ArrowDown')
+    await Vue.nextTick()
+    await swipe(120)
+    assert.equal(view.byClass('prompt').props.innerHTML, '問題1')
+    view.press('ArrowDown')
+    await Vue.nextTick()
+    await swipe(-5, 140)
+    assert.equal(view.byClass('prompt').props.innerHTML, '問題1')
+    assert(view.byClass('answer'))
+    await swipe(-120, 0, { closest: () => ({ matches: () => false }) })
+    assert.equal(view.byClass('prompt').props.innerHTML, '問題1')
+    window.getSelection = () => ({ isCollapsed: false })
+    await swipe(-120)
+    assert.equal(view.byClass('prompt').props.innerHTML, '問題1')
+    assert.deepEqual(loadHistory(() => view.storage).history, {})
+  } finally { view.dispose() }
+})
+
+test('inline term links keep native navigation without flipping or grading the question', async () => {
+  const view = mount()
+  try {
+    await Vue.nextTick()
+    window.getSelection = () => ({ isCollapsed: true })
+    const question = view.byClass('question')
+    assert.equal(question.tag, 'div')
+    assert.equal(question.props.role, 'group')
+    const link = { closest: selector => selector.split(',').map(part => part.trim()).includes('a') ? link : null, matches: () => false }
+    question.props.onClick({ target: link })
+    await Vue.nextTick()
+    assert.equal(view.byClass('answer'), undefined)
+    assert.equal(view.press(' ', { target: link }).defaultPrevented, false)
+    assert.equal(view.press('Enter', { target: link }).defaultPrevented, false)
+    assert.deepEqual(loadHistory(() => view.storage).history, {})
+    question.props.onKeydown({ key: 'Enter', target: question, currentTarget: question, preventDefault() {} })
+    await Vue.nextTick()
+    assert(view.byClass('answer'))
+    question.props.onClick({ target: link })
+    await Vue.nextTick()
+    assert(view.byClass('answer'))
+  } finally { view.dispose() }
+})
+
+test('modal counts survive mastery reset, counts reset preserves mastery, and modal shortcuts do not grade', async () => {
+  const view = mount()
+  try {
+    await Vue.nextTick()
+    view.press('ArrowRight')
+    await Vue.nextTick()
+    const first = loadCounts(() => view.storage).counts
+    assert.deepEqual(first['HTML-001'], {known:1,unknown:0})
+    view.byClass('counts-link').props.onClick()
+    await Vue.nextTick()
+    assert.equal(view.byClass('history-modal').open, true)
+    assert.equal(view.press('ArrowLeft').defaultPrevented, false)
+    assert.deepEqual(loadCounts(() => view.storage).counts, first)
+    view.byClass('counts-reset').props.onClick()
+    await Vue.nextTick()
+    assert.deepEqual(loadCounts(() => view.storage).counts, {})
+    assert.equal(loadHistory(() => view.storage).history['HTML-001'], true)
+    view.byClass('modal-close').props.onClick()
+    await Vue.nextTick()
+    view.press('ArrowLeft')
+    await Vue.nextTick()
+    const second = loadCounts(() => view.storage).counts
+    view.byClass('reset').props.onClick()
+    await Vue.nextTick()
+    assert.deepEqual(loadCounts(() => view.storage).counts, second)
+    assert.deepEqual(loadHistory(() => view.storage).history, {})
+    view.byClass('learned-link').props.onClick()
+    await Vue.nextTick()
+    assert.equal(view.byClass('history-modal').open,true)
+    assert.equal(view.byClass('remembered-card'), undefined)
+  } finally {view.dispose()}
+})
+test('count storage updates restore an open count table without changing mastery', async () => {
+  const view = mount()
+  try {
+    await Vue.nextTick()
+    view.byClass('counts-link').props.onClick()
+    await Vue.nextTick()
+    view.values.set(countsKey, JSON.stringify({version:1,cards:{'HTML-002':{known:4,unknown:5}}}))
+    view.listeners.get('storage')({key:countsKey})
+    await Vue.nextTick()
+    const table = view.byClass('counts-table')
+    const second = find(table,node=>node.tag==='tbody').children.filter(node=>node.tag==='tr')[1]
+    assert.deepEqual(second.children.filter(node=>node.tag==='td').map(node=>node.text),['4','5'])
+    assert.deepEqual(loadHistory(() => view.storage).history,{})
+  } finally {view.dispose()}
 })

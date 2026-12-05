@@ -14,6 +14,9 @@ export function batchSizeOptions(cardCount, currentBatchSize = defaultBatchSize)
   if (selected > maximum) options.push(selected)
   return options
 }
+export function startQuestionOptions(cardCount) {
+  return Array.from({ length: Math.ceil(cardCount / 10) }, (_, index) => index * 10 + 1)
+}
 export function loadSettings(getStorage) {
   try {
     const raw = getStorage().getItem(settingsKey)

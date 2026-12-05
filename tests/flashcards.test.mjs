@@ -197,3 +197,22 @@ test('phonetic markers cover each reading label and paragraph or list without co
   assert.match(result.answerHtml, /<p>最後の説明です。<\/p>/)
   assert.doesNotMatch(buildDecks([{ path: file, source }], manifest)[0].cards[0].answerHtml, /phonetic-reading/)
 })
+
+test('terms in exam questions and answers link directly to published explanation headings', () => {
+  const file = '09_暗記/資格試験/01_ITパスポート.md'
+  const explanation = '02_基礎/17_ITパスポート/02_経営戦略.md'
+  const link = '[SWOT分析](../../' + explanation + '#swot分析)'
+  const privateLink = '[未公開](../../private/秘密.md#用語)'
+  const input = '# ITパスポート単語帳\n' + card('ITP-001', link + 'とは？', link + 'の説明。' + privateLink)
+  const manifest = { files: { [file]: {}, [explanation]: {} } }
+  for (const base of ['/', '/Wiki-Site/']) {
+    const result = buildDecks([{ path: file, source: input }], manifest, base)[0].cards[0]
+    const href = base + explanation.replace(/\.md$/, '.html').split('/').map(encodeURIComponent).join('/') + '#' + encodeURI('swot分析')
+    for (const html of [result.questionHtml, result.answerHtml]) {
+      assert(html.includes('href="' + href + '"'))
+      assert(html.includes('>SWOT分析</a>'))
+    }
+    assert.match(result.answerHtml, /class="unavailable"/)
+    assert.doesNotMatch(result.answerHtml, /href="[^"]*private/)
+  }
+})
