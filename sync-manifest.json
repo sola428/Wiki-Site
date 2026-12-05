@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "article_count": 226,
-  "asset_count": 138,
+  "article_count": 227,
+  "asset_count": 153,
   "files": {
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/01_widthが箱ごとに決まる流れ.md": "49a1438bd4c03ceb819ff9f0cba7ff21aa3e4f679ad8076834f9ac6e8126e7e6",
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/02_marginとpaddingの違い.md": "83bb0625328364bf3454846eec794cdeac56b92a1193c1509f4ea1adadca9b8e",
@@ -188,7 +188,8 @@
     "02_基礎/12_Figma/03_Figmaの指定とCSSの値を分ける.md": "eab69ad82abcb0091191d948eec65507a8d4d0a8dcf6e63761f8397139d656ab",
     "02_基礎/12_Figma/04_文字スタイルをJSONへ渡す.md": "b37e6e619c3464872075dbacc364f0306165c6ae6debb1b5b1eb77fe6c256479",
     "02_基礎/12_Figma/05_カンプからcolumn-gapの割合を決める.md": "c135af89649964d565f630fbcf357b4cd32413a9b11da1db6cdcbe974f33fb8e",
-    "02_基礎/17_ITパスポート/01_ITパスポート.md": "8cedcfa2c191ae5d55cfeb43bc9e961585258850aeb853b2f98fca8930a32a4f",
+    "02_基礎/17_ITパスポート/01_ITパスポート.md": "2f96745c72df0b764463b5f3e1a9e2b38936d55cdcf9738ab019d6052de1400d",
+    "02_基礎/17_ITパスポート/02_用語解説.md": "01bf41c9d68c1b1cfb49737f5eb1a40864aa2f4dd5efced3f59d89e82068744d",
     "03_詳細/01_HTML・CSS/01_contenteditable属性とcontentEditableプロパティを区別する.md": "ea50b7a4291915e0b634bd2c64638b1227e601c977772757a13b7d78c0973319",
     "03_詳細/01_HTML・CSS/02_意味構造とアクセシビリティツリー.md": "4b7fb0a286fe4cb4afb33739f8c2aa2e889897c70dc8e13366a9c2c8f5285086",
     "03_詳細/01_HTML・CSS/03_transform後の外接矩形.md": "9a6ba25592fc23ddbd369c6923a0d9dd6a50da8f96370d2db51769e4ea5c74b0",
@@ -348,6 +349,21 @@
     "07_画像/02_img/暗記/09_09_03_CSS-018_画面下部の中央固定_01.svg": "669bbb4a4182993590afdb5cb7b7e3b8766e510b3c2ce29f9da8e262865eae56",
     "07_画像/02_img/暗記/09_09_04_JS-018_クリックによるメニュー切り替え_01.svg": "0748f41d7313d154b804d24e1dc7ea7126757c4063f8d85a7e59111db743b341",
     "07_画像/02_img/暗記/09_09_05_JQ-021_指定セクションへのスクロール_01.svg": "e3c75412fe56720803804bb877070b0848276cea2096f72a77b7a1c43b1575f8",
+    "07_画像/02_img/暗記/ITパスポート/02_17_02_ITP-003_パレート図.svg": "bdd4d9f8080c6d0dd7b80eb0635495662b494622a56e0d88a47848869ace0f8e",
+    "07_画像/02_img/暗記/ITパスポート/02_17_02_ITP-004_散布図.svg": "099c55d06e11d8ece2896b8e46caee7c3b4d85bb4d9d26ff6bf34ec1c84a26c0",
+    "07_画像/02_img/暗記/ITパスポート/02_17_02_ITP-007_損益分岐点.svg": "742c4dfa05770ee1f8bc7c0d4ca26e8a3a494cfff11eb0b4b5cee6cee3b78fd9",
+    "07_画像/02_img/暗記/ITパスポート/02_17_02_ITP-023_KPIとKGI.svg": "0309f45d3475bdcf4d776e1abafc5476ea69096be84fc22faf39d5050d996d2c",
+    "07_画像/02_img/暗記/ITパスポート/02_17_02_ITP-035_クラウド提供形態.svg": "281a7ad3a37d63790011890b83441697a5cbdff385bf554f4edf96674913df82",
+    "07_画像/02_img/暗記/ITパスポート/02_17_02_ITP-045_ガントチャート.svg": "44451a243603948061e580f067f8ee817f375fc892ee889017233f77a19c8d6c",
+    "07_画像/02_img/暗記/ITパスポート/02_17_02_ITP-047_クリティカルパス.svg": "0357c05405058382c39388bfc578920bf4493590a5a11b77421d3d4a838f8ded",
+    "07_画像/02_img/暗記/ITパスポート/02_17_02_ITP-061_2進数の桁の重み.svg": "d96dcea98d0a520cda973b76cf4eb1237637743300c98f125d2af883c981908c",
+    "07_画像/02_img/暗記/ITパスポート/02_17_02_ITP-066_平均値と中央値.svg": "b41364b9ade4fd4f723da7c4336db720b0bdb123835f68fd5fd33d167f571cc7",
+    "07_画像/02_img/暗記/ITパスポート/02_17_02_ITP-070_キューとスタック.svg": "a55d4e300c55b0a15b7f74005e3872f2b53de6a84da9db286087f2d297622501",
+    "07_画像/02_img/暗記/ITパスポート/02_17_02_ITP-074_主記憶とSSD.svg": "3695432bd17b8fa0667897365e91fc46434f32beb71e7b1308437494b555ab3a",
+    "07_画像/02_img/暗記/ITパスポート/02_17_02_ITP-083_主キーと外部キー.svg": "ff6590e6b275edc2ff3d7ffb011a36e9a31e48126d974995de9606514712d255",
+    "07_画像/02_img/暗記/ITパスポート/02_17_02_ITP-085_トランザクションの原子性.svg": "d0df5d14051914fa06ff3da801fdaca110698ea845c1f76f4d494130558ab5bf",
+    "07_画像/02_img/暗記/ITパスポート/02_17_02_ITP-088_TCPとUDP.svg": "4fe3da3c8a9b4acd1054bb2a35075ef8995f3a1488a8d0002af1686ed459282b",
+    "07_画像/02_img/暗記/ITパスポート/02_17_02_ITP-097_公開鍵暗号と電子署名.svg": "b7c3f6d8c892c66efee3c384bbce05e0db5fc882f6eb3c1bd57075ebe87a1a8e",
     "07_画像/02_img/暗記/ITパスポート/09_09_01_ITP-003_パレート図.svg": "b0b79982817ab07a31d43c5cbb139db032ae1e4d1ba42c9af1e25f415540174e",
     "07_画像/02_img/暗記/ITパスポート/09_09_01_ITP-007_損益分岐点.svg": "45b59951a597df061b9dcd83920b555f6d5a6554090346c0081b1a5eb926b313",
     "07_画像/02_img/暗記/ITパスポート/09_09_01_ITP-033_クラウド提供形態.svg": "7e20ba2807ac0bdd00a33c4b1a0103bd166f0a95b8ebca94be92487fd54078c1",
@@ -365,7 +381,7 @@
     "09_暗記/07_Git・GitHub.md": "6b57b86cf58341edd970f568d5f23e48e4521b55cb6e0665639fc276f1d8c341",
     "09_暗記/08_DevTools.md": "4b3b1633ed80501646abb16e84f58527026e442c21113beec468bbfed224e4af",
     "09_暗記/09_Webの仕組み・公開.md": "c8e0620d116bb230e96f99f47fd92c7a4dfc1d72b7257f871a6c93a5a369623b",
-    "09_暗記/資格試験/01_ITパスポート.md": "0ba91ad20d685f6e19f5a8e8c7f5b8c87fc22e9807a50675e01ddb58e5a099a1",
+    "09_暗記/資格試験/01_ITパスポート.md": "ce239d73503577f6a7ef063fc0ec7bc15f8db07c5d8420d333256e2a8848ada5",
     "09_暗記/資格試験/01_ITパスポート_覚えたリスト.md": "82e9e2387382454c5e4019a89e2a6b6f41ddc44f94c512d9483cf6c0938195d1",
     "index.md": "109c85ead4f169588ddec103e748f77f424918f0e45d76082688c8b4a8d181ab"
   },
@@ -1611,6 +1627,56 @@
     {
       "page": "02_基礎/12_Figma/05_カンプからcolumn-gapの割合を決める.md",
       "url": "https://www.w3.org/TR/css-grid-2/#fr-unit",
+      "embedded": false
+    },
+    {
+      "page": "02_基礎/17_ITパスポート/02_用語解説.md",
+      "url": "https://www.bunka.go.jp/seisaku/chosakuken/kaizoku/faq.html",
+      "embedded": false
+    },
+    {
+      "page": "02_基礎/17_ITパスポート/02_用語解説.md",
+      "url": "https://www.jpo.go.jp/system/patent/gaiyo/seidogaiyo/chizai01.html",
+      "embedded": false
+    },
+    {
+      "page": "02_基礎/17_ITパスポート/02_用語解説.md",
+      "url": "https://www.jpo.go.jp/system/trademark/gaiyo/seidogaiyo/chizai08.html",
+      "embedded": false
+    },
+    {
+      "page": "02_基礎/17_ITパスポート/02_用語解説.md",
+      "url": "https://www.chusho.meti.go.jp/keiei/torihiki/chizai_guideline.html",
+      "embedded": false
+    },
+    {
+      "page": "02_基礎/17_ITパスポート/02_用語解説.md",
+      "url": "https://www.ppc.go.jp/all_faq_index/faq3-q1-2/",
+      "embedded": false
+    },
+    {
+      "page": "02_基礎/17_ITパスポート/02_用語解説.md",
+      "url": "https://www.jftc.go.jp/toriteki/toritekigaiyo/gaiyo.html",
+      "embedded": false
+    },
+    {
+      "page": "02_基礎/17_ITパスポート/02_用語解説.md",
+      "url": "https://www.beformazione.com/wp-content/uploads/2024/08/ITIL-4-Foundation_Learner-Workbook_Digital.pdf#page=125",
+      "embedded": false
+    },
+    {
+      "page": "02_基礎/17_ITパスポート/02_用語解説.md",
+      "url": "https://s3.amazonaws.com/thinkific/file_uploads/381835/attachments/735/bf0/a75/Problem-Management.pdf#page=4",
+      "embedded": false
+    },
+    {
+      "page": "02_基礎/17_ITパスポート/02_用語解説.md",
+      "url": "https://www.npa.go.jp/bureau/cyber/countermeasures/phishing.html",
+      "embedded": false
+    },
+    {
+      "page": "02_基礎/17_ITパスポート/02_用語解説.md",
+      "url": "https://www.ipa.go.jp/security/todokede/crack-virus/ransomware_lessons_learned.html",
       "embedded": false
     },
     {
