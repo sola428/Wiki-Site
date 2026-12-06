@@ -87,6 +87,7 @@ export function buildDecks(documents, manifest, base = '/') {
       const fragment = href.includes('#') ? '#' + href.split('#').slice(1).join('#') : ''
       const route = target.replace(/\.md$/, '.html').split('/').map(encodeURIComponent).join('/')
       token.attrSet('href', base + route + fragment)
+      if (fragment) token.attrJoin('class', 'vp-raw')
     }
     return originalOpen(tokens, i, options, env, self)
   }

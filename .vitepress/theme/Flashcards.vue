@@ -8,6 +8,7 @@ import { createStudy, loadHistory, saveHistory, storageKey } from './flashcard-s
 import { startQuestionOptions, batchSizeOptions, loadSettings, saveSettings, settingsKey, controlsOrderKey, controlsOrderOptions, loadControlsOrder, saveControlsOrder, phoneticKey, loadPhonetic, savePhonetic } from './flashcard-settings.mjs'
 import { learnedCards } from './flashcard-learned.mjs'
 import { countsKey, loadCounts, saveCounts, recordRating, resetCounts } from './flashcard-counts.mjs'
+import { explanationURL, extractExplanation } from './flashcard-explanations.mjs'
 import { blocksSwipe, createSwipe } from './flashcard-swipe.mjs'
 
 const { page } = useData()
@@ -29,6 +30,32 @@ const notice = ref(''), settingsNotice = ref(''), ready = ref(false), question =
 const batchSizes = computed(() => batchSizeOptions(selectedCards.value.length, study.batchSize))
 const starts = computed(() => startQuestionOptions(selectedCards.value.length))
 const counts = ref({}), countsNotice = ref(''), modal = ref(''), dialog = ref()
+const termDialog = ref(), term = ref(null)
+let termRequest
+async function showExplanation(event) {
+  if (event.defaultPrevented || event.button > 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+  const link = event.target?.closest?.('a[href]')
+  if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return
+  const url = explanationURL(link.href, window.location.href, withBase('/'))
+  if (!url) return
+  event.preventDefault()
+  swipe.cancel()
+  termRequest?.abort()
+  const request = new AbortController()
+  termRequest = request
+  term.value = { title: link.textContent.trim(), href: url.href, loading: true, html: '', error: false }
+  if (!termDialog.value.open) termDialog.value.showModal()
+  try {
+    const response = await fetch(url.href.split('#')[0], { signal: request.signal, mode: 'same-origin', credentials: 'same-origin' })
+    if (!response.ok) throw new Error('Explanation unavailable')
+    const result = extractExplanation(await response.text(), url)
+    if (!request.signal.aborted) term.value = { ...term.value, ...result, loading: false }
+  } catch (error) {
+    if (!request.signal.aborted) term.value = { ...term.value, loading: false, error: true }
+  }
+}
+function termClosed() { termRequest?.abort(); term.value = null }
+function closeTerm() { termDialog.value.close(); termClosed() }
 const remembered = computed(() => learnedCards(scopedDecks.value, study.history))
 function openModal(kind) { modal.value = kind; swipe.cancel(); dialog.value?.showModal() }
 function closeModal() { dialog.value?.close(); modal.value = '' }
@@ -138,7 +165,7 @@ function reset() {
   if (window.confirm('この選択範囲の学習履歴をリセットして、覚えた問題も再出題しますか？')) { study.reset(); persist(); focusQuestion() }
 }
 function keyboard(event) {
-  if (modal.value || event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !ready.value || (!study.current && !(event.key === 'ArrowUp' && study.canGoBack))) return
+  if (modal.value || term.value || event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !ready.value || (!study.current && !(event.key === 'ArrowUp' && study.canGoBack))) return
   const control = event.target?.closest?.('a, button, input, select, textarea, [contenteditable], [role="textbox"]')
   if (event.target?.isContentEditable || (control && !control.matches('.question, .controls button'))) return
   if (!['ArrowLeft', 'ArrowRight', 'ArrowDown', ' ', 'ArrowUp'].includes(event.key)) return
@@ -157,6 +184,7 @@ function storageChanged(event) {
 }
 onMounted(() => { phonetic.value = loadPhonetic(() => window.localStorage); controlsOrder.value = loadControlsOrder(() => window.localStorage); restoreSettings(); restore(); restoreCounts(); ready.value = true; window.addEventListener('storage', storageChanged); window.addEventListener('keydown', keyboard); window.addEventListener('keyup', releaseRatingKey); window.addEventListener('pointerup', clearRatingPress); window.addEventListener('pointercancel', clearRatingPress); window.addEventListener('blur', clearRatingPress) })
 onUnmounted(() => {
+  termRequest?.abort()
   window.removeEventListener('storage', storageChanged)
   window.removeEventListener('keydown', keyboard)
   window.removeEventListener('keyup', releaseRatingKey)
@@ -168,7 +196,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section class="flashcards" :class="{ 'card-only': cardOnly }" aria-labelledby="flashcard-title">
+  <section class="flashcards" :class="{ 'card-only': cardOnly }" aria-labelledby="flashcard-title" @click="showExplanation">
     <a v-show="!cardOnly" class="back" :href="intro">暗記の使い方</a>
     <header v-show="!cardOnly">
       <h1 id="flashcard-title">{{ selection.technology ? selection.technology + '単語帳' : '暗記カード' }}</h1>
@@ -240,7 +268,7 @@ onUnmounted(() => {
             <span class="eyebrow question-number">問題{{ questionNumber }}/{{ study.remainingCount }}</span>
             <button type="button" class="display-toggle" :aria-pressed="cardOnly" :aria-label="cardOnly ? '周囲を表示' : '周囲を隠す'" :title="cardOnly ? '周囲を表示' : '周囲を隠す'" @click="toggleCardOnly">
               <svg class="display-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path :d="cardOnly ? 'M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6' : 'M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6'" />
+                <path :d="cardOnly ? 'M3 8h5V3m0 5L3 3M16 3v5h5m-5 0 5-5M3 16h5v5m0-5-5 5m13 0v-5h5m-5 0 5 5' : 'M8 3H3v5m0-5 6 6M16 3h5v5m0-5-6 6M3 16v5h5m-5 0 6-6m12 1v5h-5m5 0-6-6'" />
               </svg>
             </button>
           </div>
@@ -305,6 +333,17 @@ onUnmounted(() => {
             </tr></tbody>
           </table>
         </div>
+      </template>
+    </dialog>
+    <dialog ref="termDialog" class="history-modal term-modal" aria-labelledby="term-modal-title" @close="termClosed">
+      <template v-if="term">
+        <div class="modal-heading">
+          <h2 id="term-modal-title">{{ term.title }}</h2>
+          <button type="button" class="term-close" aria-label="解説を閉じる" @click="closeTerm">×</button>
+        </div>
+        <p v-if="term.loading" role="status">解説を読み込んでいます。</p>
+        <p v-else-if="term.error" role="status">解説を読み込めませんでした。<a :href="term.href" @click.stop>記事を開く</a></p>
+        <div v-else class="term-content vp-doc" v-html="term.html" />
       </template>
     </dialog>
     <p v-show="!cardOnly" v-if="notice" class="notice" role="status">{{ notice }}</p>
@@ -404,6 +443,10 @@ button.learned-link, button.counts-link { padding: 0; border: 0; min-height: 28p
 .history-modal :deep(pre) { overflow: auto; }
 .history-modal :deep(a) { color: var(--vp-c-brand-1); text-decoration: underline; }
 .history-modal.hide-phonetic :deep(.phonetic-reading) { display: none; }
+.term-content { padding: 8px 0; font-size: 16px; line-height: 1.8; overflow-wrap: anywhere; }
+.term-content :deep(img) { display: block; margin: 16px 0; }
+.term-content :deep(h3), .term-content :deep(h4) { margin: 20px 0 10px; }
+.term-content :deep(p), .term-content :deep(ul), .term-content :deep(ol) { margin: 12px 0; }
 .counts-reset { margin: 12px 0; }
 .counts-scroll { overflow-x: auto; }
 .counts-table { width: 100%; border-collapse: collapse; font-size: 14px; }

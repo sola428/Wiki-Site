@@ -211,6 +211,7 @@ test('terms in exam questions and answers link directly to published explanation
     for (const html of [result.questionHtml, result.answerHtml]) {
       assert(html.includes('href="' + href + '"'))
       assert(html.includes('>SWOT分析</a>'))
+      assert(html.includes('class="vp-raw"'))
     }
     assert.match(result.answerHtml, /class="unavailable"/)
     assert.doesNotMatch(result.answerHtml, /href="[^"]*private/)

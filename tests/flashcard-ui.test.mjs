@@ -615,3 +615,47 @@ test('count storage updates restore an open count table without changing mastery
     assert.deepEqual(loadHistory(() => view.storage).history,{})
   } finally {view.dispose()}
 })
+
+test('term links open a modal without navigating, grading or flipping, and closing cancels the pending load', async () => {
+  const view = mount()
+  const savedFetch = globalThis.fetch
+  let signal
+  try {
+    await Vue.nextTick()
+    window.location = {href:'https://example.com/deck.html'}
+    globalThis.fetch = (_url,options) => { signal = options.signal; return new Promise(()=>{}) }
+    const link = {href:'https://example.com/terms.html#itp-003',textContent:'パレート図',hasAttribute:()=>false}
+    const event = {defaultPrevented:false,button:0,target:{closest:()=>link},preventDefault(){this.defaultPrevented=true}}
+    const promise = view.byClass('flashcards').props.onClick(event)
+    await Vue.nextTick()
+    assert.equal(event.defaultPrevented,true)
+    assert.equal(view.byClass('term-modal').open,true)
+    assert.equal(view.press('ArrowRight').defaultPrevented,false)
+    assert.equal(view.byClass('answer'),undefined)
+    assert.deepEqual(loadHistory(()=>view.storage).history,{})
+    assert.deepEqual(loadCounts(()=>view.storage).counts,{})
+    view.byClass('term-close').props.onClick()
+    await Vue.nextTick()
+    assert.equal(signal.aborted,true)
+    assert.equal(view.byClass('term-modal').open,false)
+    assert.equal(view.byClass('prompt').props.innerHTML,'問題1')
+  } finally { globalThis.fetch=savedFetch; view.dispose() }
+})
+test('failed term loads keep an article fallback and modified clicks retain native navigation', async () => {
+  const view = mount(), savedFetch = globalThis.fetch
+  try {
+    await Vue.nextTick()
+    window.location = {href:'https://example.com/deck.html'}
+    globalThis.fetch = async()=>({ok:false})
+    const link={href:'https://example.com/terms.html#itp-003',textContent:'パレート図',hasAttribute:()=>false}
+    let prevented=false
+    const event={button:0,target:{closest:()=>link},preventDefault(){prevented=true}}
+    await view.byClass('flashcards').props.onClick({...event,ctrlKey:true})
+    assert.equal(prevented,false)
+    await view.byClass('flashcards').props.onClick(event)
+    await Vue.nextTick()
+    assert(prevented)
+    const fallback=find(view.byClass('term-modal'),n=>n.tag==='a')
+    assert.equal(fallback.props.href,link.href)
+  } finally {globalThis.fetch=savedFetch;view.dispose()}
+})
