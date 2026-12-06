@@ -189,7 +189,7 @@
     "02_基礎/12_Figma/04_文字スタイルをJSONへ渡す.md": "b37e6e619c3464872075dbacc364f0306165c6ae6debb1b5b1eb77fe6c256479",
     "02_基礎/12_Figma/05_カンプからcolumn-gapの割合を決める.md": "c135af89649964d565f630fbcf357b4cd32413a9b11da1db6cdcbe974f33fb8e",
     "02_基礎/17_ITパスポート/01_ITパスポート.md": "2f96745c72df0b764463b5f3e1a9e2b38936d55cdcf9738ab019d6052de1400d",
-    "02_基礎/17_ITパスポート/02_用語解説.md": "01bf41c9d68c1b1cfb49737f5eb1a40864aa2f4dd5efced3f59d89e82068744d",
+    "02_基礎/17_ITパスポート/02_用語解説.md": "56563b18eeefc78d616a36da09ef9b00c2bebc7212cfa4e0f680dcad41cf8e37",
     "03_詳細/01_HTML・CSS/01_contenteditable属性とcontentEditableプロパティを区別する.md": "ea50b7a4291915e0b634bd2c64638b1227e601c977772757a13b7d78c0973319",
     "03_詳細/01_HTML・CSS/02_意味構造とアクセシビリティツリー.md": "4b7fb0a286fe4cb4afb33739f8c2aa2e889897c70dc8e13366a9c2c8f5285086",
     "03_詳細/01_HTML・CSS/03_transform後の外接矩形.md": "9a6ba25592fc23ddbd369c6923a0d9dd6a50da8f96370d2db51769e4ea5c74b0",
@@ -381,7 +381,7 @@
     "09_暗記/07_Git・GitHub.md": "6b57b86cf58341edd970f568d5f23e48e4521b55cb6e0665639fc276f1d8c341",
     "09_暗記/08_DevTools.md": "4b3b1633ed80501646abb16e84f58527026e442c21113beec468bbfed224e4af",
     "09_暗記/09_Webの仕組み・公開.md": "c8e0620d116bb230e96f99f47fd92c7a4dfc1d72b7257f871a6c93a5a369623b",
-    "09_暗記/資格試験/01_ITパスポート.md": "ce239d73503577f6a7ef063fc0ec7bc15f8db07c5d8420d333256e2a8848ada5",
+    "09_暗記/資格試験/01_ITパスポート.md": "1426a576f8d97fba979aeed425d0818e70c855857da73eb75a8630f38ebc9642",
     "09_暗記/資格試験/01_ITパスポート_覚えたリスト.md": "82e9e2387382454c5e4019a89e2a6b6f41ddc44f94c512d9483cf6c0938195d1",
     "index.md": "109c85ead4f169588ddec103e748f77f424918f0e45d76082688c8b4a8d181ab"
   },
@@ -1677,6 +1677,36 @@
     {
       "page": "02_基礎/17_ITパスポート/02_用語解説.md",
       "url": "https://www.ipa.go.jp/security/todokede/crack-virus/ransomware_lessons_learned.html",
+      "embedded": false
+    },
+    {
+      "page": "02_基礎/17_ITパスポート/02_用語解説.md",
+      "url": "https://www.ipa.go.jp/shiken/syllabus/omgdg50000005kn1-att/syllabus_ip_ver6_5.pdf",
+      "embedded": false
+    },
+    {
+      "page": "02_基礎/17_ITパスポート/02_用語解説.md",
+      "url": "https://www.ipa.go.jp/shiken/asia/qv6pgp0000002s9q-att/000027072.pdf",
+      "embedded": false
+    },
+    {
+      "page": "02_基礎/17_ITパスポート/02_用語解説.md",
+      "url": "https://openstax.org/books/principles-marketing/pages/1-2-the-marketing-mix-and-the-4ps-of-marketing",
+      "embedded": false
+    },
+    {
+      "page": "02_基礎/17_ITパスポート/02_用語解説.md",
+      "url": "https://openstax.org/books/principles-marketing/pages/5-6-product-positioning",
+      "embedded": false
+    },
+    {
+      "page": "02_基礎/17_ITパスポート/02_用語解説.md",
+      "url": "https://www.nist.gov/itl/applied-cybersecurity/back-basics-multi-factor-authentication-mfa",
+      "embedded": false
+    },
+    {
+      "page": "02_基礎/17_ITパスポート/02_用語解説.md",
+      "url": "https://www.rfc-editor.org/info/rfc2131/",
       "embedded": false
     },
     {
