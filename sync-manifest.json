@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "article_count": 227,
-  "asset_count": 153,
+  "article_count": 228,
+  "asset_count": 155,
   "files": {
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/01_widthが箱ごとに決まる流れ.md": "49a1438bd4c03ceb819ff9f0cba7ff21aa3e4f679ad8076834f9ac6e8126e7e6",
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/02_marginとpaddingの違い.md": "83bb0625328364bf3454846eec794cdeac56b92a1193c1509f4ea1adadca9b8e",
@@ -168,7 +168,7 @@
     "02_基礎/01_HTML・CSS/16_セレクタと構造依存/05_nth-childとnth-of-typeを使い分ける.md": "d3e576b75b62b283a52f6994b8894da00b0ab78659ab9178f1edc8c91cffa137",
     "02_基礎/01_HTML・CSS/16_セレクタと構造依存/06_nth-childのof-Sで対象を絞って数える.md": "511413c75e1eda2ba3cb6b3496e8c3e7dcb132cf3c457ec6453a6df8bada6a79",
     "02_基礎/01_HTML・CSS/16_セレクタと構造依存/07_構造依存から明示クラスへ切り替える.md": "8b5fc3b2ecfccfe4581b899c02890da4497a1b47bf1f8a7b4ed565fe9f983861",
-    "02_基礎/01_HTML・CSS/17_UI部品の実装判断/01_UIごとに固定と可変を分ける.md": "241eeae5d9854c67323f6508df98bc6038a569186be2106f9812a891266ead94",
+    "02_基礎/01_HTML・CSS/17_UI部品の実装判断/01_UIごとに固定と可変を分ける.md": "0347678f32c083cb1063fe7066b674e822aa024c9016eb922871f580c2c6f882",
     "02_基礎/01_HTML・CSS/17_UI部品の実装判断/02_画像を自然比率か表示枠へ収めるか選ぶ.md": "db8f02d7657dd5173cad669c81e42f3913a08dd1afb9bb5740f53cb141e42a8b",
     "02_基礎/01_HTML・CSS/17_UI部品の実装判断/03_反復一覧の間隔と区切り線を分ける.md": "10e5a184072b4297ba59bdc38a1aac98cad8cca2c0abd3251b2cf96fb83a2136",
     "02_基礎/01_HTML・CSS/17_UI部品の実装判断/04_ステップ番号をHTMLとCSSで分ける.md": "4527f68a423e5344cd690ea75e81b62debbbf12e6afabb93fde4e6586ba963e7",
@@ -183,6 +183,7 @@
     "02_基礎/01_HTML・CSS/17_UI部品の実装判断/13_装飾アイコンを疑似要素か実要素で作る.md": "bbd80ace37be9de4a7d1d20ad2309fe09e783a5496dbca63e83a4640d70b522b",
     "02_基礎/01_HTML・CSS/17_UI部品の実装判断/14_ラベルを小さな意味表示として作る.md": "fb0e8c21846daf3967deb57ffb06a1cb6c0de6b4736b25fe5bf15be9676298d3",
     "02_基礎/01_HTML・CSS/17_UI部品の実装判断/15_SPヘッダーを通常フローか重ね配置か選ぶ.md": "474af0e4078c4fd909557bdd31a3e2285a69b88834da6092c0e0d16b75bdaa2e",
+    "02_基礎/01_HTML・CSS/17_UI部品の実装判断/16_ハンバーガーの移動と重なり順.md": "657f3163d8011dc14513938aafedb599c71f47928e3bb87bc54be3ca5777376e",
     "02_基礎/12_Figma/01_Figmaから実装情報を読み取る.md": "152906e1ce274b8d4d1b673c3def89ca0c87a1b6184a15ac85a35f73d8670b82",
     "02_基礎/12_Figma/02_画像レイヤーから書き出し寸法を求める.md": "7eb1dfbf949a236eb925e599cc0cedd81574db40d63f9011f4f36c4d4f20f96f",
     "02_基礎/12_Figma/03_Figmaの指定とCSSの値を分ける.md": "eab69ad82abcb0091191d948eec65507a8d4d0a8dcf6e63761f8397139d656ab",
@@ -333,6 +334,8 @@
     "07_画像/02_img/html-css/02_15_07_カード本文の余りと日付の下寄せ.svg": "50ebe94cdde0d8c5fc3998ac45bb113b319f83cf6c5e0c965418df4ef97c8446",
     "07_画像/02_img/html-css/02_15_09_リンクの内側余白と操作範囲.svg": "d300d1abc33ddffec23ba6f00465606b19ec6711bc5f3137c8df0662aefe6bd0",
     "07_画像/02_img/html-css/02_15_11_MVの高さと文字増加.svg": "4e6b196657e68959d04cc65c65fea9b591c66dc85ffcf97930163578e2688f6c",
+    "07_画像/02_img/html-css/02_17_16_移動距離.svg": "ba559567149eac684670c8ee1e8d12818107e075894e066b7668958793d3f128",
+    "07_画像/02_img/html-css/02_17_16_重なり順.svg": "2e375a682bb0452bb9de97d5db3a50f0dfff9be473d7d2467bc852eebd125b6f",
     "07_画像/02_img/html-css/03_01_05_算出値と継承値の違い.svg": "53b492f6f08e16876425cf1aec7d05c35f0204dda2b6c43116a47c1e0ba3513e",
     "07_画像/02_img/html-css/03_01_10_floatと親の自動高さ.svg": "f92b5677a57a7d9188b57b059c2521697dcdbf5a12b8c0addb4a3aba49fbf888",
     "07_画像/02_img/html-css/03_01_10_flow-rootとFlexとGridの比較.svg": "7a5cb67451e74e33643cd8c2acc04d3921f7324843527c34ace92289d60d13f3",
@@ -506,6 +509,11 @@
       "page": "02_基礎/01_HTML・CSS/17_UI部品の実装判断/15_SPヘッダーを通常フローか重ね配置か選ぶ.md",
       "target": "02_基礎/02_JS/03_UI実装パターン.md",
       "url": "../../02_JS/03_UI%E5%AE%9F%E8%A3%85%E3%83%91%E3%82%BF%E3%83%BC%E3%83%B3.md"
+    },
+    {
+      "page": "02_基礎/01_HTML・CSS/17_UI部品の実装判断/16_ハンバーガーの移動と重なり順.md",
+      "target": "08_実演/html-css/02_17_16_hamburger-transform.html",
+      "url": "../../../08_%E5%AE%9F%E6%BC%94/html-css/02_17_16_hamburger-transform.html"
     },
     {
       "page": "02_基礎/12_Figma/04_文字スタイルをJSONへ渡す.md",
