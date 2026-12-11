@@ -12,7 +12,7 @@ function _sfc_ssrRender(_ctx, _push, _parent, _attrs, $props, $setup, $data, $op
 <span class="line"><span></span></span>
 <span class="line"><span>SP/PC向けに別構図の画像を用意する</span></span>
 <span class="line"><span>→ アートディレクション</span></span>
-<span class="line"><span>→ このWikiでは画像切替として扱う</span></span></code></pre></div><p>たとえば、SPとPCで人物の配置、文字の配置、画像ファイル自体に写っている範囲、構図などを変える場合が該当する。</p><p>なお、同じ内容の画像を高解像度版へ切り替えるだけの場合も画像ファイルの切替ではあるが、アートディレクションとは区別する。</p><p>アートディレクションは第五の表示領域タイプではなく、<strong>使用する画像候補を決める側の判断</strong>である。</p><h2 id="関連" tabindex="-1">関連 <a class="header-anchor" href="#関連" aria-label="Permalink to &quot;関連&quot;">​</a></h2><ul><li><a href="./../02_基礎/01_HTML・CSS/12_レスポンシブ画像設計/01_レスポンシブ画像設計の選び方.html">レスポンシブ画像設計の選び方</a></li><li><a href="./../02_基礎/01_HTML・CSS/12_レスポンシブ画像設計/06_画像切替.html">画像切替</a></li></ul></div>`);
+<span class="line"><span>→ このWikiでは画像切替として扱う</span></span></code></pre></div><p>たとえば、SPとPCで人物の配置、文字の配置、画像ファイル自体に写っている範囲、構図などを変える場合が該当する。</p><p>なお、同じ内容の画像を高解像度版へ切り替えるだけの場合も画像ファイルの切替ではあるが、アートディレクションとは区別する。</p><p>アートディレクションは第五の表示領域タイプではなく、<strong>使用する画像候補を決める側の判断</strong>である。</p><h2 id="関連" tabindex="-1">関連 <a class="header-anchor" href="#関連" aria-label="Permalink to &quot;関連&quot;">​</a></h2><ul><li><a href="./../02_基礎/01_HTML・CSS/14_レスポンシブ画像設計/01_レスポンシブ画像設計の選び方.html">レスポンシブ画像設計の選び方</a></li><li><a href="./../02_基礎/01_HTML・CSS/14_レスポンシブ画像設計/06_画像切替.html">画像切替</a></li></ul></div>`);
 }
 const _sfc_setup = _sfc_main.setup;
 _sfc_main.setup = (props, ctx) => {

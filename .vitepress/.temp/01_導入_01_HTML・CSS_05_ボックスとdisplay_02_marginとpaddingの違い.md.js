@@ -1,8 +1,8 @@
 import { ssrRenderAttrs, ssrRenderAttr } from "vue/server-renderer";
 import { useSSRContext } from "vue";
 import { _ as _export_sfc } from "./plugin-vue_export-helper.1tPrXgE0.js";
-const _imports_0 = "/Wiki-Site/assets/01_05_02_margin%E3%81%A8padding_%E4%BD%99%E7%99%BD%E3%81%AE%E4%BD%8D%E7%BD%AE.ZcLNuWWP.svg";
-const _imports_1 = "/Wiki-Site/assets/01_05_02_margin%E3%81%A8padding_%E8%83%8C%E6%99%AF%E8%89%B2%E3%81%AE%E7%AF%84%E5%9B%B2.DToG19ra.svg";
+const _imports_0 = "/assets/01_05_02_margin%E3%81%A8padding_%E4%BD%99%E7%99%BD%E3%81%AE%E4%BD%8D%E7%BD%AE.2gQriU39.svg";
+const _imports_1 = "/assets/01_05_02_margin%E3%81%A8padding_%E8%83%8C%E6%99%AF%E8%89%B2%E3%81%AE%E7%AF%84%E5%9B%B2.sxxKz49S.svg";
 const __pageData = JSON.parse('{"title":"marginとpaddingの違い","description":"","frontmatter":{},"headers":[{"level":2,"title":"marginとpaddingは何が違う？","slug":"marginとpaddingは何が違う","link":"#marginとpaddingは何が違う","children":[{"level":3,"title":"実際にCSSで指定すると","slug":"実際にcssで指定すると","link":"#実際にcssで指定すると","children":[]},{"level":3,"title":"何が違うのか","slug":"何が違うのか","link":"#何が違うのか","children":[{"level":4,"title":"paddingを増やす場合","slug":"paddingを増やす場合","link":"#paddingを増やす場合","children":[]},{"level":4,"title":"marginを増やす場合","slug":"marginを増やす場合","link":"#marginを増やす場合","children":[]}]}]},{"level":2,"title":"ここで覚えること","slug":"ここで覚えること","link":"#ここで覚えること","children":[]}],"relativePath":"01_導入/01_HTML・CSS/05_ボックスとdisplay/02_marginとpaddingの違い.md","filePath":"01_導入/01_HTML・CSS/05_ボックスとdisplay/02_marginとpaddingの違い.md"}');
 const _sfc_main = { name: "01_導入/01_HTML・CSS/05_ボックスとdisplay/02_marginとpaddingの違い.md" };
 function _sfc_ssrRender(_ctx, _push, _parent, _attrs, $props, $setup, $data, $options) {

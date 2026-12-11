@@ -1,4 +1,4 @@
-name: Sync Wiki and deploy Pages
+name: Sync and verify Wiki for Cloudflare Pages
 on:
   push:
     branches: [main]
@@ -15,7 +15,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      pages: read
     defaults:
       run:
         working-directory: site-repo
@@ -25,13 +24,18 @@ jobs:
         with:
           ref: main
           path: site-repo
+      - name: Require a token for the private Wiki
+        env:
+          WIKI_READ_TOKEN: ${{ secrets.WIKI_READ_TOKEN }}
+        run: |
+          test -n "$WIKI_READ_TOKEN" || { echo "::error::Set WIKI_READ_TOKEN with read-only Contents access to the Wiki repository"; exit 1; }
       - name: Read latest Wiki main (never write back)
         uses: actions/checkout@v6
         with:
           repository: ${{ vars.WIKI_REPOSITORY || 'sw428/wiki' }}
           ref: ${{ vars.WIKI_BRANCH || 'main' }}
           path: wiki-source
-          token: ${{ secrets.WIKI_READ_TOKEN || github.token }}
+          token: ${{ secrets.WIKI_READ_TOKEN }}
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -40,18 +44,15 @@ jobs:
           cache-dependency-path: site-repo/package-lock.json
       - run: npm ci
       - run: npm test
-      - name: Configure Pages (enable GitHub Actions in Settings first)
-        id: pages
-        uses: actions/configure-pages@v5
       - name: Sync, verify and build
         env:
-          SITE_BASE: ${{ steps.pages.outputs.base_path }}/
+          SITE_BASE: /
         run: npm run build -- --source ../wiki-source
       - name: Record source revision
         env:
           WIKI_REPOSITORY: ${{ vars.WIKI_REPOSITORY || 'sw428/wiki' }}
         run: node scripts/provenance.mjs --source ../wiki-source
-      - name: Commit only validated public content
+      - name: Commit only validated site content
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -60,21 +61,3 @@ jobs:
             git commit -m "Sync public Wiki content"
             git push origin HEAD:main
           fi
-      - name: Upload verified static site
-        uses: actions/upload-pages-artifact@v4
-        with:
-          path: site-repo/site
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-      actions: read
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy the artifact built in this workflow
-        id: deployment
-        uses: actions/deploy-pages@v4

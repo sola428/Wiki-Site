@@ -10,8 +10,9 @@
     "dev": "node scripts/site.mjs dev",
     "sync": "node scripts/site.mjs sync",
     "watch": "node scripts/site.mjs watch",
-    "test": "node --test tests/*.test.mjs",
+    "test": "node scripts/test.mjs",
     "build": "node scripts/site.mjs build",
+    "build:cloudflare": "npm test && node scripts/site.mjs build-cloudflare",
     "preview": "node scripts/site.mjs preview"
   },
   "devDependencies": {

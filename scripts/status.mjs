@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { execFileSync } from 'node:child_process'
+import { startLogging } from './logging.mjs'
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url))
 const short = value => value ? value.slice(0, 7) : '未確認'
@@ -59,11 +60,11 @@ export async function collectStatus({
   report.site_runs_available = runs !== undefined
   report.notice_run = runSummary(notices?.workflow_runs?.[0])
   report.notice_runs_available = notices !== undefined
-  const [state, sourceRuns, notification, jobs] = await Promise.all([
+  const [state, sourceRuns, notification, checks] = await Promise.all([
     site?.sha ? read('サイトの同期記録', `${siteBase}/contents/source-state.json?ref=${site.sha}`, { optional: true }) : undefined,
     source?.sha ? read('最新原本コミットのpush Actions', `${sourceBase}/actions/runs?head_sha=${source.sha}&event=push&per_page=100`) : undefined,
     source?.sha ? read('標準通知YAML', `${sourceBase}/contents/.github/workflows/notify-site.yml?ref=${source.sha}`, { optional: true }) : undefined,
-    report.site_run ? read('サイトActionsのジョブ', `${siteBase}/actions/runs/${report.site_run.id}/jobs?per_page=100`) : undefined
+    site?.sha ? read('Cloudflareのデプロイ結果', `${siteBase}/commits/${site.sha}/check-runs?check_name=Cloudflare%20Pages&filter=latest&per_page=100`) : undefined
   ])
   report.remote_state = null
   if (state) {
@@ -79,10 +80,21 @@ export async function collectStatus({
   report.source_push_runs = (sourceRuns?.workflow_runs || []).map(runSummary)
   report.source_push_runs_available = sourceRuns !== undefined
   report.notification_file = notification === undefined ? 'unknown' : notification === null ? 'missing' : 'present'
-  report.deploy_job = (jobs?.jobs || []).filter(job => job.name === 'deploy').map(job => ({
-    status: job.status, conclusion: job.conclusion, url: job.html_url
-  }))[0] || null
-  report.jobs_available = jobs !== undefined
+  report.cloudflare_checks_available = checks !== undefined
+  report.cloudflare_deployment = null
+  if (checks !== undefined && !Array.isArray(checks?.check_runs)) {
+    report.cloudflare_checks_available = false
+    report.errors.push({ label: 'Cloudflareのデプロイ結果', message: 'チェック結果の取得形式が不正' })
+  } else {
+    const deployment = (checks?.check_runs || [])
+      .filter(check => check.name === 'Cloudflare Pages' && check.app?.slug === 'cloudflare-workers-and-pages' && check.head_sha === report.site_revision)
+      .sort((a, b) => b.id - a.id)[0]
+    if (deployment) report.cloudflare_deployment = {
+      id: deployment.id, status: deployment.status, conclusion: deployment.conclusion,
+      head_sha: deployment.head_sha, started_at: deployment.started_at, completed_at: deployment.completed_at,
+      url: deployment.details_url
+    }
+  }
   return report
 }
 
@@ -91,6 +103,15 @@ function runText(run, available) {
   if (!run) return '履歴なし'
   const result = run.status === 'completed' ? run.conclusion === 'success' ? '成功' : run.conclusion || '結果不明' : run.status
   return `${result} / 起動: ${run.event} / ${run.created_at}`
+}
+
+function deploymentText(deployment, available) {
+  if (!available) return '未確認'
+  if (!deployment) return 'チェック記録なし（未起動・対象外の可能性）'
+  const result = deployment.status === 'completed'
+    ? deployment.conclusion === 'success' ? '成功' : deployment.conclusion || '結果不明'
+    : ({ queued: '待機中', in_progress: '処理中' }[deployment.status] || deployment.status || '結果不明')
+  return `${result} / サイトコミット: ${short(deployment.head_sha)}`
 }
 
 export function renderStatus(report) {
@@ -110,9 +131,7 @@ export function renderStatus(report) {
       ? report.source_push_runs.length ? report.source_push_runs.map(run => runText(run, true)).join('、') : '履歴なし' : '未確認'],
     ['通知で起動したサイトActions（直近）', runText(report.notice_run, report.notice_runs_available)],
     ['原本の標準通知YAML', notification[report.notification_file]],
-    ['最新サイトActionsの公開ジョブ', report.deploy_job
-      ? report.deploy_job.status === 'completed' ? report.deploy_job.conclusion === 'success' ? '成功' : report.deploy_job.conclusion || '結果不明' : report.deploy_job.status
-      : report.jobs_available ? '公開ジョブなし' : '未確認']
+    ['Cloudflare（最新サイトコミット）', deploymentText(report.cloudflare_deployment, report.cloudflare_checks_available)]
   ]
   const lines = [
     '# Wikiの同期状態', '', `確認日時: ${when} JST`, '',
@@ -120,7 +139,8 @@ export function renderStatus(report) {
     '| 確認すること | 結果 |', '| --- | --- |', ...rows.map(([label, value]) => `| ${label} | ${value} |`), '',
     '「同期版が一致」は、原本とGitHub側の同期記録が同じコミットという意味です。手動実行でも一致するため、原本pushによる自動連携の動作証明にはなりません。', '',
     '通知起動履歴はrepository_dispatch、標準通知YAMLは.github/workflows/notify-site.ymlを確認しています。別名の通知ファイルや外部サービスの設定は、この検査の対象外です。', '',
-    '公開ジョブの結果と、実際の公開ページの版・見た目は別です。公開ページの版・見た目はこのコマンドでは検証していません。', '',
+    'Cloudflareの結果は、最新サイトコミットに対するCloudflare公式アプリのGitHubチェックを確認しています。原本の同期成功とCloudflareの配信成功は別々に判定します。', '',
+    'チェック記録がない場合は、未起動・対象ブランチ外・Git連携設定などを確認してください。成功とは扱いません。認証後のページ表示・見た目はこのコマンドでは検証していません。', '',
     '手元とGitHubのサイトコミットが別の版の場合、pull・pushのどちらが必要かはGitの状態も確認してください。', '',
     '## 確認先', '',
     `- [原本のコミット](https://github.com/${report.source_repository}/commits/${encodeURIComponent(report.source_branch)})`,
@@ -128,6 +148,7 @@ export function renderStatus(report) {
   ]
   if (report.site_run?.url) lines.push(`- [最新サイトActionsの実行結果](${report.site_run.url})`)
   if (report.notice_run?.url) lines.push(`- [通知で起動した実行結果](${report.notice_run.url})`)
+  if (report.cloudflare_deployment?.url) lines.push(`- [Cloudflareの実行結果](${report.cloudflare_deployment.url})`)
   if (report.errors.length) {
     lines.push('', '## 取得できなかった項目', '')
     for (const error of report.errors) lines.push(`- ${error.label}: ${error.message}`)
@@ -137,6 +158,7 @@ export function renderStatus(report) {
 }
 
 export async function main() {
+  startLogging('status', process.argv.slice(2))
   const sourceRepository = process.env.WIKI_REPOSITORY || 'sw428/wiki'
   let localState = null, localHead = null
   const localErrors = []

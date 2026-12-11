@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "article_count": 228,
+  "article_count": 229,
   "asset_count": 155,
   "files": {
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/01_widthが箱ごとに決まる流れ.md": "49a1438bd4c03ceb819ff9f0cba7ff21aa3e4f679ad8076834f9ac6e8126e7e6",
@@ -102,7 +102,7 @@
     "02_基礎/01_HTML・CSS/08_インラインと行の仕組み/04_ベースラインと見た目のずれ.md": "0984625f50115274cbc2291236be5174eb6c0780f0fa890c277c42ed72830590",
     "02_基礎/01_HTML・CSS/08_インラインと行の仕組み/05_HTMLの空白とCSSの間隔を区別する.md": "9e0b89a603424ad3f13f240d2a6ccf69d822bd00f0c8b62c6efaf65f882928bc",
     "02_基礎/01_HTML・CSS/08_インラインと行の仕組み/06_文字と要素の箱を中央に寄せる.md": "224bb7ac0fcff9c2f1d72f6b9549723dac60c246ee0cfdbc6e330e4e7ce1bac9",
-    "02_基礎/01_HTML・CSS/09_レイアウト/01_レイアウトで調整したいことから読む.md": "be53fab897d56a4d15f48318cdecd7341df26ea7942cedef0af4fd1ac4ab970e",
+    "02_基礎/01_HTML・CSS/09_レイアウト/01_レイアウトで調整したいことから読む.md": "d2cf8104778fc17a70eefae7eca1fcd864abf7fe93ce90332de934d7f809fc44",
     "02_基礎/01_HTML・CSS/09_レイアウト/02_通常フローを基準にする.md": "5e1ebeced72918e846d368a1f0022f953f7d5d76aadb97c8a391931101c2a7e1",
     "02_基礎/01_HTML・CSS/09_レイアウト/03_FlexとGridで直下の子を並べる.md": "0a063cd5455232e8fb0085ba0f2015f417b90568c9aca801c5e27cc94407df41",
     "02_基礎/01_HTML・CSS/09_レイアウト/04_親子のレイアウト文脈を区別する.md": "fb9d794919aff2691469894f755b7a7044878a22301ad95dce81254221265e92",
@@ -110,6 +110,7 @@
     "02_基礎/01_HTML・CSS/09_レイアウト/06_gapとmarginとpaddingを使い分ける.md": "1d5370342a7602d03e2f792633cad79390535d92f06ee494376ea445e710c160",
     "02_基礎/01_HTML・CSS/09_レイアウト/07_marginの相殺が起きる場所を確認する.md": "0bd1cc498d07e910c9bfa82bcdc6f65d1dac91102080e57aaa71cea3c09c68b5",
     "02_基礎/01_HTML・CSS/09_レイアウト/08_配置が成立する幅でブレークポイントを決める.md": "feb61f4644719ab490f0587f0d63c6170f2c21eac70a01deffd798e29a39c607",
+    "02_基礎/01_HTML・CSS/09_レイアウト/09_transformの種類と順序を実演で確認する.md": "983ea56284281fdab8024ff4118e47c218c9f784ee5924936b565e3b36f0125c",
     "02_基礎/01_HTML・CSS/10_Flex/01_Flexで調整したいことから読む.md": "75b4ce715228d21ff2016da8c23945ef1c1a5cb0d821d5a91b9a212b0550554e",
     "02_基礎/01_HTML・CSS/10_Flex/02_Flexで子の位置を揃える.md": "eeee2e5cc523f91d184d8de615a5081ed88d253d875f8be4af4a36d87ba50591",
     "02_基礎/01_HTML・CSS/10_Flex/03_Flexで固定幅と可変幅を組み合わせる.md": "e1bf5ace3804a8f8eddbc8f7221864a1c8f83e18a88a7277720d4256bf03dc35",
@@ -183,7 +184,7 @@
     "02_基礎/01_HTML・CSS/17_UI部品の実装判断/13_装飾アイコンを疑似要素か実要素で作る.md": "bbd80ace37be9de4a7d1d20ad2309fe09e783a5496dbca63e83a4640d70b522b",
     "02_基礎/01_HTML・CSS/17_UI部品の実装判断/14_ラベルを小さな意味表示として作る.md": "fb0e8c21846daf3967deb57ffb06a1cb6c0de6b4736b25fe5bf15be9676298d3",
     "02_基礎/01_HTML・CSS/17_UI部品の実装判断/15_SPヘッダーを通常フローか重ね配置か選ぶ.md": "474af0e4078c4fd909557bdd31a3e2285a69b88834da6092c0e0d16b75bdaa2e",
-    "02_基礎/01_HTML・CSS/17_UI部品の実装判断/16_ハンバーガーの移動と重なり順.md": "657f3163d8011dc14513938aafedb599c71f47928e3bb87bc54be3ca5777376e",
+    "02_基礎/01_HTML・CSS/17_UI部品の実装判断/16_ハンバーガーの移動と重なり順.md": "84ecab105c9b29145935ebb94de6e2af136bb891422319c3b9e9e07bfdff7af4",
     "02_基礎/12_Figma/01_Figmaから実装情報を読み取る.md": "152906e1ce274b8d4d1b673c3def89ca0c87a1b6184a15ac85a35f73d8670b82",
     "02_基礎/12_Figma/02_画像レイヤーから書き出し寸法を求める.md": "7eb1dfbf949a236eb925e599cc0cedd81574db40d63f9011f4f36c4d4f20f96f",
     "02_基礎/12_Figma/03_Figmaの指定とCSSの値を分ける.md": "eab69ad82abcb0091191d948eec65507a8d4d0a8dcf6e63761f8397139d656ab",
@@ -474,6 +475,26 @@
       "page": "02_基礎/01_HTML・CSS/09_レイアウト/06_gapとmarginとpaddingを使い分ける.md",
       "target": "02_基礎/07_設計/CSS設計/04_レイアウトと余白.md",
       "url": "../../07_%E8%A8%AD%E8%A8%88/CSS%E8%A8%AD%E8%A8%88/04_%E3%83%AC%E3%82%A4%E3%82%A2%E3%82%A6%E3%83%88%E3%81%A8%E4%BD%99%E7%99%BD.md"
+    },
+    {
+      "page": "02_基礎/01_HTML・CSS/09_レイアウト/09_transformの種類と順序を実演で確認する.md",
+      "target": "08_実演/html-css/02_09_09_transform-basic.html",
+      "url": "../../../08_%E5%AE%9F%E6%BC%94/html-css/02_09_09_transform-basic.html"
+    },
+    {
+      "page": "02_基礎/01_HTML・CSS/09_レイアウト/09_transformの種類と順序を実演で確認する.md",
+      "target": "08_実演/html-css/02_09_09_rotate-direction.html",
+      "url": "../../../08_%E5%AE%9F%E6%BC%94/html-css/02_09_09_rotate-direction.html"
+    },
+    {
+      "page": "02_基礎/01_HTML・CSS/09_レイアウト/09_transformの種類と順序を実演で確認する.md",
+      "target": "08_実演/html-css/02_09_09_transform-coordinate-step.html",
+      "url": "../../../08_%E5%AE%9F%E6%BC%94/html-css/02_09_09_transform-coordinate-step.html"
+    },
+    {
+      "page": "02_基礎/01_HTML・CSS/09_レイアウト/09_transformの種類と順序を実演で確認する.md",
+      "target": "08_実演/html-css/02_09_09_transform-coordinate-step-reverse.html",
+      "url": "../../../08_%E5%AE%9F%E6%BC%94/html-css/02_09_09_transform-coordinate-step-reverse.html"
     },
     {
       "page": "02_基礎/01_HTML・CSS/11_Grid/04_1frなのに列が広がるのはなぜ.md",
