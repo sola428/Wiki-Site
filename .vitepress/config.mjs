@@ -48,12 +48,16 @@ export default defineConfig({
   description: 'HTML・CSSの仕組みと実装を学ぶノート',
   lang: 'ja-JP',
   base,
-  head: [analyticsHead(process.env.NODE_ENV === 'production')],
+  head: [
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: base + 'favicon.svg' }],
+    analyticsHead(process.env.NODE_ENV === 'production')
+  ],
   srcDir: 'docs',
   outDir: 'site',
   cacheDir: '.vitepress/cache',
   appearance: false,
   vite: {
+    publicDir: path.join(root, 'public'),
     build: { assetsInlineLimit: 0 },
     // Use the Wiki article tree and omit the unused header menu.
     resolve: {

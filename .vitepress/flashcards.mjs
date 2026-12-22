@@ -2,7 +2,7 @@ import MarkdownIt from 'markdown-it'
 import { isExamDeckPath } from './exam-paths.mjs'
 import { localTarget, publicLinks } from './public-links.mjs'
 
-import { cardId } from './theme/flashcard-categories.mjs'
+import { cardId, practiceTypes } from './theme/flashcard-categories.mjs'
 export { cardId }
 export function isDeckPath(file) {
   return /^08_暗記\/(?!00_|01_)[^/]+\.md$/.test(file) || isExamDeckPath(file)
@@ -46,12 +46,14 @@ export function parseDeck(source, file) {
     i++
     while (i < headings.length && headings[i].level !== 2) {
       const section = headings[i]
-      if (section.level !== 3 || !['問題', '答え', '参照', 'チャンクレベル', '下位チャンク', '用途'].includes(section.name)) fail(heading.name + ': 不明な節: ' + section.name)
+      if (section.level !== 3 || !['問題', '答え', '参照', 'チャンクレベル', '下位チャンク', '用途', '学習区分'].includes(section.name)) fail(heading.name + ': 不明な節: ' + section.name)
       if (Object.hasOwn(fields, section.name)) fail(heading.name + ': 節が重複しています: ' + section.name)
       fields[section.name] = lines.slice(section.end, headings[i + 1]?.start ?? lines.length).join('\n').trim()
       i++
     }
     if (!fields.問題 || !fields.答え) fail(heading.name + ': 問題と答えを空にしないでください')
+    const practice = fields.学習区分 === undefined ? null : Object.keys(practiceTypes).find(key => practiceTypes[key] === fields.学習区分)
+    if (practice === undefined) fail(heading.name + ': 学習区分は即答する知識または挙動を予測する知識にしてください')
     const rawLevel = fields.チャンクレベル
     const level = rawLevel === undefined ? null : Number(rawLevel)
     if (rawLevel !== undefined && (!/^[1-9]\d*$/.test(rawLevel) || !Number.isSafeInteger(level))) fail(heading.name + ': チャンクレベルは正の整数にしてください')
@@ -60,7 +62,7 @@ export function parseDeck(source, file) {
     if (new Set(dependsOn).size !== dependsOn.length) fail(heading.name + ': 下位チャンクが重複しています')
     if (dependsOn.length && (level === null || level === 1)) fail(heading.name + ': 下位チャンクにはレベル2以上を指定してください')
     if (level > 1 && !dependsOn.length) fail(heading.name + ': レベル2以上には下位チャンクを指定してください')
-    cards.push({ id: heading.name, question: fields.問題, answer: fields.答え, reference: fields.参照 || '', level, dependsOn, purposes: fields.用途 === undefined ? [...purposes] : parsePurposes(fields.用途, heading.name) })
+    cards.push({ id: heading.name, question: fields.問題, answer: fields.答え, reference: fields.参照 || '', level, practice, dependsOn, purposes: fields.用途 === undefined ? [...purposes] : parsePurposes(fields.用途, heading.name) })
   }
   return { path: file, title: headings[0].name, purposes, technology, cards }
 }
@@ -111,7 +113,7 @@ export function buildDecks(documents, manifest, base = '/') {
   }
   return decks.map(deck => ({ ...deck, cards: deck.cards.map(card => {
     const env = { relativePath: deck.path }
-    return { id: card.id, level: card.level, dependsOn: card.dependsOn, purposes: card.purposes, questionHtml: renderer.renderInline(card.question, env), answerHtml: renderAnswer(renderer, card.answer, env), referenceHtml: renderer.render(card.reference, env) }
+    return { id: card.id, level: card.level, practice: card.practice, dependsOn: card.dependsOn, purposes: card.purposes, questionHtml: renderer.renderInline(card.question, env), answerHtml: renderAnswer(renderer, card.answer, env), referenceHtml: renderer.render(card.reference, env) }
   }) }))
 }
 

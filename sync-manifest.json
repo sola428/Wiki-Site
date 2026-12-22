@@ -388,7 +388,7 @@
     "06_画像/02_img/暗記/ITパスポート/09_09_01_ITP-070_キューとスタック.svg": "35374bdd60846549f59ed3a256b8c6bae6e946c02381a95bcff4f2f208401604",
     "06_画像/02_img/暗記/ITパスポート/09_09_01_ITP-083_主キーと外部キー.svg": "dd36d659f5451bbee261803ac49918be401faeb8798545ee2cbcbcb1333febb2",
     "06_画像/02_img/暗記/ITパスポート/09_09_01_ITP-096_公開鍵暗号と電子署名.svg": "65fd7e1782a6c9d24fed9b4489ed8c1c63a3fb87cdf01b0e7ab762e5dd64b3ca",
-    "08_暗記/01_暗記の使い方.md": "a3e7e41eecad0da4c22cb926628f8b36bf2659313e856eefdf6930f38fc5858f",
+    "08_暗記/01_暗記の使い方.md": "5763efc88f6e49fcb9e4dc923024799dc28a588d1753bd552a122ecc63ad56fe",
     "08_暗記/01_覚えたリスト.md": "f9b9b785de1e44eeb5b3c4a931df3e0356887e11d641287e10edd382e7189277",
     "08_暗記/02_HTML.md": "d8b67f37a004ac821b44e6fbc5dd8fc4c535ff2317c951c5fab197b0b4f7e0cb",
     "08_暗記/03_CSS.md": "72d8b05d4ef4c4e15376d8dca823857c0519e803e3c21de79bece11994804692",
@@ -612,6 +612,11 @@
       "page": "03_詳細/01_HTML・CSS/02_意味構造とアクセシビリティツリー.md",
       "target": "02_基礎/02_JS/03_UI実装パターン.md",
       "url": "../../02_%E5%9F%BA%E7%A4%8E/02_JS/03_UI%E5%AE%9F%E8%A3%85%E3%83%91%E3%82%BF%E3%83%BC%E3%83%B3.md#4%E5%BD%B9%E3%81%A7%E8%A6%8B%E3%82%8B%E6%9C%80%E5%B0%8F%E8%A8%98%E6%86%B6"
+    },
+    {
+      "page": "08_暗記/01_暗記の使い方.md",
+      "target": "00_Wiki共通/01_Wikiの運用思想/00_Wikiの運用思想.md",
+      "url": "../00_Wiki%E5%85%B1%E9%80%9A/01_Wiki%E3%81%AE%E9%81%8B%E7%94%A8%E6%80%9D%E6%83%B3/00_Wiki%E3%81%AE%E9%81%8B%E7%94%A8%E6%80%9D%E6%83%B3.md#%E7%90%86%E8%A7%A3%E3%81%A8%E7%9F%A5%E8%AD%98%E3%81%AE%E5%AE%9A%E7%9D%80"
     },
     {
       "page": "08_暗記/04_JavaScript.md",

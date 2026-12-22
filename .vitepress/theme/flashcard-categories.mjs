@@ -1,4 +1,5 @@
 export const cardId = /^[A-Z][A-Z0-9]*-\d{3,}$/
+export const practiceTypes = Object.freeze({ recall: '即答する知識', predict: '挙動を予測する知識' })
 const unique = values => [...new Set(values)]
 const technologyOf = deck => deck.technology || deck.title.replace(/単語帳$/, '') || deck.title
 const purposesOf = deck => deck.purposes?.length ? deck.purposes : ['Web制作']
@@ -12,12 +13,13 @@ export function listTechnologies(decks, purpose) {
   return unique(decks.filter(deck => purposesOf(deck).includes(purpose) || deck.cards.some(card => cardPurposes(card, deck).includes(purpose))).map(technologyOf))
 }
 
-export function selectCards(decks, { purpose, technology, level = 'all' }) {
+export function selectCards(decks, { purpose, technology, level = 'all', practice = 'all' }) {
   const seen = new Set(), result = []
   for (const deck of decks) {
     if (technologyOf(deck) !== technology) continue
     for (const card of deck.cards) {
       if (!cardPurposes(card, deck).includes(purpose) || seen.has(card.id)) continue
+      if (practice === 'unset' ? card.practice != null : practice !== 'all' && card.practice !== practice) continue
       if (level === 'unset' ? card.level != null : level !== 'all' && String(card.level) !== String(level)) continue
       seen.add(card.id)
       result.push(card)
