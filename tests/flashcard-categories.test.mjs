@@ -95,3 +95,32 @@ test('published dependencies can cross purposes and technologies without duplica
   assert.deepEqual(result.map(d => d.cards.length), [1, 1])
   assert.equal(selectCards(result, { purpose: 'アプリ開発', technology: 'TypeScript', level: '21' })[0].id, 'TS-001')
 })
+
+
+test('practice metadata is independent of chunk levels and never changes question or answer text', () => {
+  const source = deck('08_暗記/test.md', 'CSS', card('CSS-001', '\n### 学習区分\n即答する知識\n### チャンクレベル\n1\n') + card('CSS-002', '\n### 学習区分\n挙動を予測する知識\n### チャンクレベル\n1\n') + card('CSS-003'))
+  assert.deepEqual(source.cards.map(c => c.practice), ['recall', 'predict', null])
+  assert.deepEqual(source.cards.map(c => [c.question,c.answer]), [['問題','答え'],['問題','答え'],['問題','答え']])
+  for (const value of ['', 'その他', '即答する知識,挙動を予測する知識']) assert.throws(() => deck('08_暗記/test.md', 'CSS', card('CSS-001','\n### 学習区分\n'+value+'\n')), /学習区分/)
+  assert.throws(() => deck('08_暗記/test.md','CSS',card('CSS-001','\n### 学習区分\n即答する知識\n### 学習区分\n挙動を予測する知識\n')), /重複/)
+  const rendered = buildDecks([{path: source.path, source: '# CSS単語帳\n'+card('CSS-001','\n### 学習区分\n即答する知識\n')}], {files:{[source.path]:{}}})
+  assert.equal(rendered[0].cards[0].practice, 'recall')
+})
+
+test('practice filters retain unclassified cards, intersect levels and preserve shared history', () => {
+  const items = [{technology:'CSS',purposes:['Web制作'],cards:[
+    {id:'CSS-001',level:4,practice:'recall'}, {id:'CSS-002',level:1,practice:'predict'}, {id:'CSS-003',level:null}
+  ]}]
+  const base = {purpose:'Web制作',technology:'CSS'}
+  assert.deepEqual(selectCards(items,base).map(c=>c.id), ['CSS-001','CSS-002','CSS-003'])
+  assert.deepEqual(selectCards(items,{...base,practice:'recall'}).map(c=>c.id), ['CSS-001'])
+  assert.deepEqual(selectCards(items,{...base,practice:'predict',level:'1'}).map(c=>c.id), ['CSS-002'])
+  assert.deepEqual(selectCards(items,{...base,practice:'predict',level:'4'}), [])
+  assert.deepEqual(selectCards(items,{...base,practice:'unset'}).map(c=>c.id), ['CSS-003'])
+  const study = createStudy(selectCards(items,base), {'CSS-001':true,'CSS-002':true,'CSS-003':false})
+  study.setCards(selectCards(items,{...base,practice:'recall'}))
+  study.reset()
+  assert.deepEqual(study.history, {'CSS-002':true,'CSS-003':false})
+  study.setCards(selectCards(items,{...base,practice:'predict'}))
+  assert.equal(study.knownCount,1)
+})

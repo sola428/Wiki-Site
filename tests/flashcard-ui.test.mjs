@@ -31,12 +31,14 @@ function find(node, predicate) {
   for (const child of node.children ?? []) { const found = find(child, predicate); if (found) return found }
 }
 const hasClass = (node, name) => (node.props?.class ?? '').split(/\s+/).includes(name)
-function mount(component = Component, initial = null) {
+function mount(component = Component, initial = null, hash = '') {
   const previous = { window: globalThis.window, document: globalThis.document, data: globalThis.__flashcardUiData }
   const values = new Map(initial === null ? [] : [[storageKey, initial]]), listeners = new Map(), classes = new Set()
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) }
   globalThis.window = {
     localStorage: storage, scrollTo() {}, confirm: () => true,
+    location: {href:'https://example.com/deck.html'+hash, hash},
+    history: {state:{}, replaceState(_state,_title,href) { const url = new URL(href); globalThis.window.location = {href:url.href,hash:url.hash} }},
     addEventListener: (name, fn) => listeners.set(name, fn),
     removeEventListener: (name, fn) => { if (listeners.get(name) === fn) listeners.delete(name) }
   }
@@ -696,5 +698,84 @@ test('tapping a question opens the answer directly below and does not grade it',
     question.props.onClick()
     await Vue.nextTick()
     assert.equal(view.byClass('answer'), undefined)
+  } finally { view.dispose() }
+})
+
+
+const ClassifiedComponent = await compileComponent(componentUrl, [{...fixture[0],cards:[
+  {...fixture[0].cards[0],practice:'recall'}, {...fixture[0].cards[1],practice:'predict'},
+  {...fixture[0].cards[1],id:'HTML-003',questionHtml:'問題3',practice:null}
+]}])
+
+test('practice selector separates recall, prediction and unclassified cards without rewriting history', async () => {
+  const view = mount(ClassifiedComponent)
+  try {
+    await Vue.nextTick()
+    assert.equal(view.byClass('practice-select').props.value,'all')
+    assert.equal(view.byClass('prompt').props.innerHTML,'問題1')
+    view.byClass('practice-select').props.onChange({target:{value:'predict'}})
+    await Vue.nextTick()
+    assert.equal(view.byClass('prompt').props.innerHTML,'問題2')
+    assert.match(view.byClass('practice-note').text,/即答の速さは求めません/)
+    view.press(' ')
+    await Vue.nextTick()
+    assert.deepEqual(loadHistory(()=>view.storage).history,{'HTML-002':true})
+    view.byClass('practice-select').props.onChange({target:{value:'unset'}})
+    await Vue.nextTick()
+    assert.equal(view.byClass('prompt').props.innerHTML,'問題3')
+    view.byClass('practice-select').props.onChange({target:{value:'recall'}})
+    await Vue.nextTick()
+    assert.equal(view.byClass('prompt').props.innerHTML,'問題1')
+    assert.deepEqual(loadHistory(()=>view.storage).history,{'HTML-002':true})
+  } finally { view.dispose() }
+})
+
+test('article card fragments open known cards read-only and return to the unchanged study queue', async () => {
+  const saved = JSON.stringify({version:1,cards:{'HTML-001':true}})
+  const view = mount(ClassifiedComponent,saved,'#html-001')
+  try {
+    await Vue.nextTick()
+    assert.equal(view.byClass('prompt').props.innerHTML,'問題1')
+    assert(view.byClass('review-note'))
+    assert.equal(view.byClass('controls'),undefined)
+    assert.equal(view.byClass('summary').style.display,'none')
+    for (const key of [' ','ArrowRight','ArrowLeft']) assert.equal(view.press(key).defaultPrevented,false)
+    assert(view.press('ArrowDown').defaultPrevented)
+    await Vue.nextTick()
+    assert.equal(view.byClass('answer')?.children[1]?.props.innerHTML,'答え1')
+    assert.equal(view.values.get(storageKey),saved)
+    assert.deepEqual(loadCounts(()=>view.storage).counts,{})
+    view.byClass('finish-review').props.onClick()
+    await Vue.nextTick()
+    assert.equal(view.byClass('prompt').props.innerHTML,'問題2')
+    assert.equal(view.byClass('review-note'),undefined)
+    assert.equal(window.location.hash,'')
+    assert.equal(view.values.get(storageKey),saved)
+    assert.equal(view.byClass('answer'),undefined)
+  } finally { view.dispose() }
+})
+
+test('hash changes validate the current deck and listeners are removed on unmount', async () => {
+  const view = mount(ClassifiedComponent)
+  try {
+    await Vue.nextTick()
+    window.location.hash='#HTML-002'
+    view.listeners.get('hashchange')()
+    await Vue.nextTick()
+    assert.equal(view.byClass('prompt').props.innerHTML,'問題2')
+    window.location.hash='#JS-001'
+    view.listeners.get('hashchange')()
+    await Vue.nextTick()
+    assert.equal(view.byClass('review-note'),undefined)
+    assert.match(view.byClass('notice').text,/この単語帳にありません/)
+    assert.equal(view.byClass('prompt').props.innerHTML,'問題1')
+    window.location.hash='#%ZZ'
+    view.listeners.get('hashchange')()
+    await Vue.nextTick()
+    assert.equal(view.byClass('review-note'),undefined)
+    assert.deepEqual(loadHistory(()=>view.storage).history,{})
+    view.unmount()
+    assert.equal(view.listeners.has('hashchange'),false)
+    assert.equal(view.listeners.has('popstate'),false)
   } finally { view.dispose() }
 })

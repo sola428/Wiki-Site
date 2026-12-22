@@ -63,7 +63,7 @@ watch(() => state.compact && state.opened && hasMenu.value, async opened => {
   if (!opened) return
   previousOverflow = document.body.style.overflow
   document.body.style.overflow = 'hidden'
-  background = [...shell.value.querySelectorAll('.VPContent, .VPLocalNav')].map(element => [element, element.inert])
+  background = [...shell.value.querySelectorAll('.VPContent, .VPLocalNav, .current-article')].map(element => [element, element.inert])
   for (const [element] of background) element.inert = true
   await nextTick()
   if (!state.compact || !state.opened) return

@@ -26,8 +26,9 @@ async function compile(file) {
 }
 const Footer = await compile('ArticleFooter.vue')
 const Entry = await compile('SidebarEntry.vue')
-function mount(prev, next, understanding) {
-  globalThis.__articleFooterData = { theme: Vue.ref({}), page: Vue.ref({relativePath:'current.md'}), frontmatter: Vue.ref({}) }
+const Header = await compile('CurrentArticle.vue')
+function mount(prev, next, understanding, withHeader = false) {
+  globalThis.__articleFooterData = { theme: Vue.ref({}), page: Vue.ref({relativePath:'current.md', title:'01_現在の記事'}), frontmatter: Vue.ref({}) }
   globalThis.__articleFooterControls = Vue.ref({prev, next})
   const renderer = Vue.createRenderer({
     createElement: tag => ({tag,props:{},children:[]}),
@@ -46,7 +47,11 @@ function mount(prev, next, understanding) {
   const root={children:[]}
   const app=renderer.createApp({setup() {
     Vue.provide(understandingKey,understanding)
-    return ()=>Vue.h('div',null,[Vue.h(Footer),Vue.h('aside',null,[prev,next].filter(Boolean).map(item=>Vue.h(Entry,{item})))])
+    return ()=>Vue.h('div',null,[
+      withHeader ? Vue.h('header',null,[Vue.h(Header)]) : null,
+      Vue.h(Footer),
+      Vue.h('aside',null,[prev,next,withHeader && {link:'/current.html',text:'現在の記事'}].filter(Boolean).map(item=>Vue.h(Entry,{item})))
+    ])
   }})
   app.mount(root)
   return {root, close() {app.unmount();delete globalThis.__articleFooterData;delete globalThis.__articleFooterControls}}
@@ -90,4 +95,70 @@ test('home, external links and a missing previous article do not create unrelate
       assert.ok(all(footer,n=>n.tag==='a'&&n.props.href==='/next.html').length)
     } finally {mounted.close()}
   }
+})
+
+
+test('header follows the current article and shares checks with the sidebar across navigation',async()=>{
+  const understanding=createArticleUnderstanding()
+  const mounted=mount(null,null,understanding,true)
+  try {
+    const header=all(mounted.root,n=>n.tag==='header')[0], sidebar=all(mounted.root,n=>n.tag==='aside')[0]
+    assert.equal(checkboxes(header)[0].props['aria-label'],'現在の記事を理解した')
+    checkboxes(header)[0].props.onChange({target:{checked:true}})
+    await Vue.nextTick()
+    assert.equal(checkboxes(sidebar)[0].props.checked,true)
+    assert.equal(globalThis.__articleFooterData.page.value.relativePath,'current.md')
+    globalThis.__articleFooterData.page.value={relativePath:'other.md',title:'02_別の記事'}
+    await Vue.nextTick()
+    assert.equal(checkboxes(header)[0].props['aria-label'],'別の記事を理解した')
+    assert.equal(checkboxes(header)[0].props.checked,false)
+    checkboxes(header)[0].props.onChange({target:{checked:true}})
+    await Vue.nextTick()
+    assert.equal(understanding.isChecked('/other.html'),true)
+    checkboxes(sidebar)[0].props.onChange({target:{checked:false}})
+    globalThis.__articleFooterData.page.value={relativePath:'current.md',title:'01_現在の記事'}
+    await Vue.nextTick()
+    assert.equal(checkboxes(header)[0].props.checked,false)
+    assert.equal(understanding.isChecked('/other.html'),true)
+  } finally {mounted.close()}
+})
+
+test('header does not create article checks for home, flashcards, hidden sidebar pages or 404 pages',async()=>{
+  const mounted=mount(null,null,createArticleUnderstanding(),true)
+  try {
+    const header=all(mounted.root,n=>n.tag==='header')[0]
+    for(const [page,frontmatter] of [
+      [{relativePath:'index.md',title:'ホーム'},{}],
+      [{relativePath:'deck.md',title:'暗記'},{layout:'flashcards'}],
+      [{relativePath:'private.md',title:'一覧'},{sidebar:false}],
+      [{relativePath:'404.md',title:'Not Found',isNotFound:true},{}]
+    ]) {
+      globalThis.__articleFooterData.page.value=page
+      globalThis.__articleFooterData.frontmatter.value=frontmatter
+      await Vue.nextTick()
+      assert.equal(checkboxes(header).length,0)
+    }
+  } finally {mounted.close()}
+})
+
+
+test('header shows the chapter and section without treating the learning category as a chapter',async()=>{
+  const mounted=mount(null,null,createArticleUnderstanding(),true)
+  try {
+    const header=all(mounted.root,n=>n.tag==='header')[0]
+    for(const [relativePath,title,expected] of [
+      ['01_intro/01_html-css/05_boxes/02_margin-padding.md','02_margin and padding','5章2節 margin and padding'],
+      ['02_basics/01_html-css/09_layout/07_margin.md','07_margin','9章7節 margin'],
+      ['02_basics/02_JavaScript/01_function.md','01_function','function'],
+      ['01_intro/01_html-css/05_boxes/00_map.md','00_map','map']
+    ]) {
+      globalThis.__articleFooterData.page.value={relativePath,title}
+      await Vue.nextTick()
+      const label=all(header,n=>n.tag==='label')[0]
+      const name=all(header,n=>n.tag==='span'&&n.props.class==='current-article-name')[0]
+      assert.equal(name.text,expected)
+      assert.equal(label.props.title,expected)
+      assert.equal(checkboxes(header)[0].props['aria-label'],expected.replace(/^\d+章\d+節 /,'')+'を理解した')
+    }
+  } finally {mounted.close()}
 })
