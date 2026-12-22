@@ -1,54 +1,117 @@
 :root {
-  --wiki-page-width: 1200px;
-  --wiki-page-gutter: max(24px, calc((100vw - var(--wiki-page-width)) / 2));
+  --wiki-page-width: 1280px;
+  --vp-sidebar-width: 320px;
 }
-
-@media (min-width: 960px) {
-  :root { --vp-sidebar-width: 240px; }
-  html:not(.wiki-sidebar-unpinned) .Layout .VPContent.has-sidebar {
-    margin-left: auto;
-    margin-right: auto;
-    width: calc(100% - 48px);
-    max-width: var(--wiki-page-width);
-    padding-left: var(--vp-sidebar-width);
-    padding-right: 0;
-  }
-  html:not(.wiki-sidebar-unpinned) .Layout .VPSidebar {
-    left: var(--wiki-page-gutter);
-    width: var(--vp-sidebar-width);
-    padding-left: 20px;
-    padding-right: 20px;
-  }
-  .Layout .VPDoc { padding: 40px 32px 0; }
-  .Layout .VPDoc .content { min-width: 0; padding: 0 0 96px; }
-  .Layout .VPDoc .content-container { max-width: 880px; }
-  html:not(.wiki-sidebar-unpinned) .Layout .VPNavBar.has-sidebar .container > .title {
-    left: var(--wiki-page-gutter);
-    width: var(--vp-sidebar-width);
-    padding-right: 20px;
-    padding-left: 20px;
-  }
-  html:not(.wiki-sidebar-unpinned) .Layout .VPNavBar.has-sidebar .content {
-    padding-right: var(--wiki-page-gutter);
-    padding-left: calc(var(--wiki-page-gutter) + var(--vp-sidebar-width));
-  }
-  html:not(.wiki-sidebar-unpinned) .Layout .VPNavBar.has-sidebar .divider {
-    padding-right: var(--wiki-page-gutter);
-    padding-left: var(--wiki-page-gutter);
-  }
-}
-
-.Layout .VPNavBar { border-bottom: 0; }
+.Layout .VPNavBar { border-bottom: 1px solid var(--vp-c-divider); background: var(--vp-c-bg); }
 .Layout .VPNavBar .divider { display: none; }
-
-/* Align the home link with the flashcard page's introductory link. */
+.Layout .VPSidebar { border-right: 1px solid var(--vp-c-divider); }
+.Layout .VPSidebar .curtain { display: none; }
+.Layout .VPDoc .content { min-width: 0; }
+.Layout .VPDoc .content-container { max-width: 800px; }
+/* The title and menu share the article column's left edge. */
+.wiki-shell { --wiki-header-start: max(20px, calc((100% - 800px) / 2)); }
+.wiki-shell .Layout .VPNavBar.has-sidebar .wrapper { padding-inline: 0; }
+.wiki-shell .Layout .VPNavBar.has-sidebar .container > .title {
+  position: absolute;
+  left: var(--wiki-header-start);
+  width: auto;
+  max-width: calc(100% - var(--wiki-header-start) - 20px);
+  padding-left: 52px;
+  padding-right: 0;
+}
+.wiki-sidebar-trigger {
+  position: fixed;
+  top: calc(var(--vp-layout-top-height, 0px) + 10px);
+  left: var(--wiki-header-start);
+  z-index: calc(var(--vp-z-index-nav) + 1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 10px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--vp-c-brand-1);
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.wiki-sidebar-trigger:hover { background: var(--vp-c-brand-soft); }
+.wiki-sidebar-trigger:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 2px; }
+.wiki-sidebar-backdrop {
+  position: fixed;
+  inset: var(--vp-nav-height) 0 0;
+  z-index: calc(var(--vp-z-index-sidebar) - 1);
+  background: #142c2459;
+  cursor: pointer;
+}
+@media (min-width: 960px) {
+  .wiki-shell { --wiki-header-start: max(40px, calc((100% - 800px) / 2)); }
+  .Layout .VPDoc { padding: 40px 40px 0; }
+  .Layout .VPDoc .content { padding: 0 0 80px; }
+  .wiki-sidebar-unpinned .Layout .VPSidebar {
+    top: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px));
+    left: var(--wiki-header-start);
+    width: var(--vp-sidebar-width);
+    max-width: none;
+    padding: 20px;
+    border: 1px solid var(--vp-c-divider);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(calc(-100% - 16px));
+    transition: none;
+  }
+  .wiki-sidebar-unpinned.wiki-sidebar-open .Layout .VPSidebar {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    box-shadow: var(--vp-shadow-3);
+  }
+  .wiki-sidebar-unpinned .VPContent.has-sidebar { padding-inline: 0; }
+  .wiki-sidebar-unpinned .VPNavBar.has-sidebar .content { padding-left: 0; padding-right: 0; }
+}
+@media (max-width: 959px) {
+  .Layout .VPNavBar .title { min-width: 0; overflow: hidden; }
+  .Layout .VPNavBarTitle .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+  .Layout .VPContent.has-sidebar { padding-inline: 0; }
+  .Layout .VPDoc.has-sidebar { padding: 28px 20px 0; }
+  .Layout .VPDoc .content { padding-bottom: 48px; }
+  .Layout .VPDoc .container { margin-inline: auto; }
+  .Layout .VPSidebar {
+    top: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px));
+    left: 0;
+    width: min(340px, calc(100vw - 40px));
+    background: color-mix(in srgb, var(--vp-c-bg-alt) 88%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    max-width: none;
+    padding: 20px 16px 40px;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition: none;
+    box-shadow: none;
+  }
+  .wiki-sidebar-open .Layout .VPSidebar { opacity: 1; visibility: visible; transform: none; box-shadow: var(--vp-shadow-3); }
+  .vp-doc h1 { font-size: 26px; line-height: 1.5; letter-spacing: 0; }
+  .vp-doc h2 { margin-top: 36px; font-size: 22px; }
+  .vp-doc h3 { font-size: 19px; }
+  .vp-doc div[class*="language-"] { margin-inline: 0; border-radius: 8px; }
+  .vp-doc [class*="language-"] > button.copy { right: 8px; }
+}
+@media (max-width: 360px) {
+  .wiki-shell { --wiki-header-start: 16px; }
+  .Layout .VPDoc.has-sidebar { padding-inline: 16px; }
+  .vp-doc h1 { font-size: 24px; }
+}
+/* Keep the flashcard navigation aligned with its existing content. */
 .Layout.wiki-flashcards .VPNavBar .wrapper { padding: 0 24px; }
 .Layout.wiki-flashcards .VPNavBar .container { max-width: 832px; }
-@media (max-width: 600px) {
-  .Layout.wiki-flashcards .VPNavBar .wrapper { padding: 0 14px; }
-}
-
 .Layout.wiki-flashcards .analytics-preferences { width: 100%; max-width: 880px; margin: 0 auto; padding: 12px 24px 24px; }
 @media (max-width: 600px) {
-  .Layout.wiki-flashcards .analytics-preferences { padding-right: 14px; padding-left: 14px; }
+  .Layout.wiki-flashcards .VPNavBar .wrapper { padding: 0 14px; }
+  .Layout.wiki-flashcards .analytics-preferences { padding-inline: 14px; }
 }
+.wiki-card-only .wiki-sidebar-trigger { display: none; }

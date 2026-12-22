@@ -1,6 +1,8 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useData, withBase } from 'vitepress'
+import { articleKey, understandingKey } from './article-understanding.mjs'
+const understanding = inject(understandingKey)
 const props = defineProps({ item: { type: Object, required: true } })
 const { page } = useData()
 const normalize = value => decodeURI(value || '').replace(/\.(md|html)$/, '').replace(/\/$/, '').replace(/^\//, '')
@@ -31,5 +33,12 @@ function toggle(event) {
   <div v-else-if="item.items" class="chapter-links">
     <SidebarEntry v-for="child in item.items" :key="child.link || child.text" :item="child" />
   </div>
-  <a v-else class="chapter-link" :class="{ active }" :href="withBase(item.link)" :aria-current="active ? 'page' : undefined">{{ item.text }}</a>
+  <div v-else-if="understanding && articleKey(item.link)" class="chapter-row">
+    <label class="chapter-check" :title="item.text + 'を理解した'">
+      <input type="checkbox" :checked="understanding.isChecked(item.link)" :aria-label="item.text + 'を理解した'"
+        @change="understanding.setChecked(item.link, $event.target.checked)">
+    </label>
+    <a class="chapter-link" :href="withBase(item.link)" :aria-current="active ? 'page' : undefined">{{ item.text }}</a>
+  </div>
+  <a v-else class="chapter-link" :href="withBase(item.link)" :aria-current="active ? 'page' : undefined">{{ item.text }}</a>
 </template>

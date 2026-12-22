@@ -3,7 +3,7 @@ import path from 'node:path'
 
 export const legacyRoute = {
   from: '09_暗記/01_暗記カードの学習方針.html',
-  to: '09_暗記/01_暗記の使い方.html'
+  to: '08_暗記/01_暗記の使い方.html'
 }
 
 export function writeLegacyRedirect(outDir, base) {

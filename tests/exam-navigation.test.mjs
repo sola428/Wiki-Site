@@ -5,9 +5,9 @@ import { isDeckPath, buildDecks } from '../.vitepress/flashcards.mjs'
 import { listPurposes, defaultSelection, selectCards } from '../.vitepress/theme/flashcard-categories.mjs'
 import { learnedCards } from '../.vitepress/theme/flashcard-learned.mjs'
 
-const it = '09_暗記/資格試験/01_ITパスポート.md'
-const other = '09_暗記/資格試験/02_基本情報.md'
-const web = '09_暗記/04_JavaScript.md'
+const it = '08_暗記/資格試験/01_ITパスポート.md'
+const other = '08_暗記/資格試験/02_基本情報.md'
+const web = '08_暗記/04_JavaScript.md'
 
 test('qualification list has one direct entry per exam and excludes internal and learned pages', () => {
   assert.deepEqual(examEntries([it.replace('01_ITパスポート', '00_整理マップ'), it, it, other, web, it.replace('01_ITパスポート', '01_ITパスポート_覚えたリスト')]), [
@@ -16,14 +16,14 @@ test('qualification list has one direct entry per exam and excludes internal and
   ])
   assert.deepEqual(examEntries([web]), [])
   assert.ok(isExamPath(it))
-  assert.equal(examGroup(it), '09_暗記/資格試験/01_ITパスポート')
+  assert.equal(examGroup(it), '08_暗記/資格試験/01_ITパスポート')
 })
 
 test('flat exam deck is accepted while management, learned and unrelated nested paths are excluded', () => {
   assert.ok(isDeckPath(it))
   assert.ok(isExamDeckPath(it))
   assert.ok(isDeckPath(web))
-  for (const file of [it.replace('01_ITパスポート', '00_整理マップ'), it.replace('01_ITパスポート', '01_ITパスポート_覚えたリスト'), '09_暗記/unrelated/02_other.md']) {
+  for (const file of [it.replace('01_ITパスポート', '00_整理マップ'), it.replace('01_ITパスポート', '01_ITパスポート_覚えたリスト'), '08_暗記/unrelated/02_other.md']) {
     assert.equal(isDeckPath(file), false)
   }
 })

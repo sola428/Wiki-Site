@@ -45,10 +45,9 @@
 .chapter-sidebar > .chapter { border-top: 1px solid var(--vp-c-divider); }
 .chapter-children { margin: 0 0 8px 8px; padding-left: 12px; border-left: 1px solid var(--vp-c-divider); }
 .chapter-link { display: block; padding: 6px 0; color: var(--vp-c-text-2); overflow-wrap: anywhere; }
-.chapter-link:hover, .chapter-link.active { color: var(--vp-c-brand-1); }
-.chapter-link.active { font-weight: 600; }
+.chapter-link:hover { color: var(--vp-c-brand-1); }
 .collapse-chapters { margin: 8px 0 12px; color: var(--vp-c-brand-1); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
-.chapter-sidebar :is(a, button, summary):focus-visible, .animation-player button:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 3px; }
+.chapter-sidebar :is(a, button, summary, input):focus-visible, .animation-player button:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 3px; }
 .animation-player { display: block; margin: 24px auto; }
 .animation-drawing { display: block; }
 .animation-player > img { margin: 0 auto; }
@@ -57,118 +56,22 @@
 .animation-player button { border: 1px solid var(--vp-c-divider); border-radius: 6px; padding: 6px 12px; font: inherit; font-size: 14px; color: var(--vp-c-brand-1); background: var(--vp-c-bg); cursor: pointer; }
 .animation-player button:hover { background: var(--vp-c-brand-soft); }
 .animation-status, .animation-error { color: var(--vp-c-text-2); font-size: 13px; }
-/* Keep the article menu visible beside the document at narrow widths too. */
-@media (max-width: 959px) {
-  :root {
-    --wiki-fixed-sidebar-width: clamp(176px, 32vw, 272px);
-  }
 
-  .Layout .VPSidebar {
-    top: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px));
-    padding: 16px 12px 32px;
-    width: var(--wiki-fixed-sidebar-width);
-    max-width: none;
-    border-right: 1px solid var(--vp-c-divider);
-    opacity: 1;
-    visibility: visible;
-    box-shadow: none;
-    transform: none;
-    transition: none;
-  }
+/* Article checks are independent of the current navigation position. */
+.chapter-sidebar { font-size: 14px; line-height: 1.65; }
+.chapter-sidebar summary { padding: 11px 8px; overflow-wrap: anywhere; border-radius: 6px; }
+.chapter-sidebar summary:hover { background: var(--vp-c-brand-soft); }
+.chapter-sidebar > .chapter > summary { font-size: 15px; }
+.chapter-children { margin-left: 4px; padding-left: 10px; }
+.chapter-link { min-height: 40px; padding: 9px 10px; border-radius: 6px; }
+.chapter-link:hover { background: var(--vp-c-brand-soft); }
+.sidebar-toolbar { margin-bottom: 12px; }
+.sidebar-heading { display: block; padding: 0 8px 12px; font-size: 16px; }
 
-  .VPContent.has-sidebar,
-  .VPLocalNav.has-sidebar {
-    padding-left: var(--wiki-fixed-sidebar-width);
-  }
-
-  .VPLocalNav.has-sidebar .menu {
-    display: none;
-  }
-
-  .VPDoc.has-sidebar {
-    padding-right: 16px;
-    padding-left: 16px;
-  }
-
-  .VPDoc.has-sidebar .vp-doc {
-    overflow-wrap: anywhere;
-  }
-
-  .chapter-sidebar summary {
-    overflow-wrap: anywhere;
-  }
-
-  .chapter-children {
-    margin-left: 4px;
-    padding-left: 8px;
-  }
-}
-
-.sidebar-toolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.sidebar-toolbar .collapse-chapters { margin: 0; text-align: left; }
-.sidebar-preferences { display: grid; gap: 6px; }
-.sidebar-switch {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 6px;
-  color: var(--vp-c-text-2);
-  background: var(--vp-c-bg);
-  font-size: 10px;
-  line-height: 1.5;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.switch-value { min-width: 28px; border-radius: 4px; padding: 1px 3px; background: var(--vp-c-bg-soft); text-align: center; }
-.sidebar-switch[aria-checked="true"] .switch-value { color: #fff; background: var(--vp-c-brand-1); }
-.wiki-sidebar-trigger {
-  position: fixed;
-  top: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + 12px);
-  left: 0;
-  z-index: calc(var(--vp-z-index-sidebar) + 1);
-  width: 28px;
-  height: 52px;
-  border: 1px solid var(--vp-c-divider);
-  border-left: 0;
-  border-radius: 0 8px 8px 0;
-  color: var(--vp-c-brand-1);
-  background: var(--vp-c-bg-alt);
-  font-size: 20px;
-  cursor: pointer;
-}
-.wiki-sidebar-trigger:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 2px; }
-.wiki-sidebar-unpinned .Layout .VPSidebar {
-  top: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px));
-  left: 28px;
-  padding: 16px;
-  width: min(320px, calc(100vw - 44px));
-  max-width: none;
-  border: 1px solid var(--vp-c-divider);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateX(calc(-100% - 28px));
-  transition: none;
-}
-.wiki-sidebar-unpinned.wiki-sidebar-open .Layout .VPSidebar {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-  box-shadow: var(--vp-shadow-3);
-}
-.wiki-sidebar-unpinned .VPContent.has-sidebar,
-.wiki-sidebar-unpinned .VPLocalNav.has-sidebar {
-  padding-right: 0;
-  padding-left: 28px;
-}
-.wiki-sidebar-unpinned .VPNavBar.has-sidebar .title { width: auto; padding-left: 32px; }
-.wiki-sidebar-unpinned .VPNavBar.has-sidebar .content { padding-left: 0; }
-.wiki-sidebar-unpinned .VPNavBar.has-sidebar .divider { padding-left: 0; }
+.chapter-row { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: start; }
+.chapter-row .chapter-link { padding-left: 4px; font-weight: 400; }
+.chapter-row:has(> .chapter-link[aria-current="page"]) { border-radius: 6px; background: var(--vp-c-brand-soft); }
+.chapter-check { display: flex; align-items: center; justify-content: center; min-height: 42px; cursor: pointer; }
+.chapter-check input { width: 17px; height: 17px; margin: 0; accent-color: var(--vp-c-brand-1); cursor: pointer; }
+.sidebar-check-hint { margin: 0 8px 10px; color: var(--vp-c-text-2); font-size: 12px; }
+.sidebar-check-notice { margin: 0 8px 12px; color: var(--vp-c-text-1); font-size: 12px; line-height: 1.6; }

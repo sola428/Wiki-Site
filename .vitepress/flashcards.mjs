@@ -5,7 +5,7 @@ import { localTarget, publicLinks } from './public-links.mjs'
 import { cardId } from './theme/flashcard-categories.mjs'
 export { cardId }
 export function isDeckPath(file) {
-  return /^09_暗記\/(?!00_|01_)[^/]+\.md$/.test(file) || isExamDeckPath(file)
+  return /^08_暗記\/(?!00_|01_)[^/]+\.md$/.test(file) || isExamDeckPath(file)
 }
 
 export function parseDeck(source, file) {

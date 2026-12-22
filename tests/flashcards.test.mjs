@@ -6,18 +6,18 @@ import { parseDeck, buildDecks, isDeckPath, deckAssets } from '../.vitepress/fla
 import { createStudy, loadHistory, saveHistory, storageKey } from '../.vitepress/theme/flashcard-state.mjs'
 import { ROOT, inside, synchronize } from '../scripts/sync.mjs'
 
-const file = '09_暗記/04_JavaScript.md'
+const file = '08_暗記/04_JavaScript.md'
 const card = (id, question = '意味は？', answer = '`answer()`') => `\n## ${id}\n\n### 問題\n${question}\n\n### 答え\n${answer}\n`
 const source = '# JavaScript単語帳\n' + card('JS-001') + card('JS-002')
 const cards = ['JS-001', 'JS-002', 'JS-003'].map(id => ({ id }))
-const manifest = { files: { [file]: {}, '09_暗記/02_HTML.md': {}, '02_基礎/公開.md': {} } }
+const manifest = { files: { [file]: {}, '08_暗記/02_HTML.md': {}, '02_基礎/公開.md': {} } }
 
 test('fixed IDs and fields parse independently of order and fenced headings', () => {
   const deck = parseDeck(source + card('JS-003', '記号 | は？', '~~~js\n// ### 答え\n~~~'), file)
   assert.deepEqual(deck.cards.map(c => c.id), cards.map(c => c.id))
   assert.match(deck.cards[2].answer, /### 答え/)
-  assert.equal(isDeckPath('09_暗記/00_暗記整理マップ.md'), false)
-  assert.equal(isDeckPath('09_暗記/01_暗記の使い方.md'), false)
+  assert.equal(isDeckPath('08_暗記/00_暗記整理マップ.md'), false)
+  assert.equal(isDeckPath('08_暗記/01_暗記の使い方.md'), false)
   assert.equal(parseDeck('# 準備中\n', file).cards.length, 0)
 })
 
@@ -25,7 +25,7 @@ test('malformed and duplicated fields or IDs stop the build', () => {
   for (const bad of [source + card('JS-001'), '# JS\n## index\n', '# JS\n## JS-001\n### 問題\n問い', source + '\n### 答え\n重複']) {
     assert.throws(() => parseDeck(bad, file))
   }
-  assert.throws(() => buildDecks([{ path: file, source }, { path: '09_暗記/02_HTML.md', source }], manifest), /重複/)
+  assert.throws(() => buildDecks([{ path: file, source }, { path: '08_暗記/02_HTML.md', source }], manifest), /重複/)
 })
 
 test('rendered cards escape HTML and keep the publication allowlist and base', () => {
@@ -101,12 +101,12 @@ test('one-way sync reflects card edits, additions, reordering and removal withou
   const wiki = path.join(base, 'wiki'), site = path.join(base, 'site')
   const write = (root, rel, text) => { const target = path.join(root, rel); fs.mkdirSync(path.dirname(target), { recursive: true }); fs.writeFileSync(target, text) }
   try {
-    write(site, 'publish.json', JSON.stringify({ article_roots: ['09_暗記'], reference_roots: [], asset_roots: [], asset_extensions: [], deny_prefixes: ['00_'], deny_files: [], deny_components: [], exclude: [] }))
-    write(wiki, '09_暗記/01_暗記の使い方.md', '# 使い方')
-    write(wiki, '09_暗記/00_暗記整理マップ.md', '# 非公開')
+    write(site, 'publish.json', JSON.stringify({ article_roots: ['08_暗記'], reference_roots: [], asset_roots: [], asset_extensions: [], deny_prefixes: ['00_'], deny_files: [], deny_components: [], exclude: [] }))
+    write(wiki, '08_暗記/01_暗記の使い方.md', '# 使い方')
+    write(wiki, '08_暗記/00_暗記整理マップ.md', '# 非公開')
     write(wiki, file, source)
     let report = synchronize(wiki, site, { quiet: true })
-    assert.equal(report.files['09_暗記/00_暗記整理マップ.md'], undefined)
+    assert.equal(report.files['08_暗記/00_暗記整理マップ.md'], undefined)
     assert.equal(fs.readFileSync(path.join(wiki, file), 'utf8'), source)
     const study = createStudy(parseDeck(source, file).cards, { 'JS-001': true })
     const revised = '# JS\n' + card('JS-002', '修正') + card('JS-003') + card('JS-001')
@@ -124,7 +124,7 @@ test('one-way sync reflects card edits, additions, reordering and removal withou
     fs.unlinkSync(path.join(wiki, file))
     synchronize(wiki, site, { quiet: true })
     assert.equal(fs.existsSync(path.join(site, 'docs', file)), false)
-    assert.ok(fs.readdirSync(path.join(wiki, '09_暗記')).every(name => name.endsWith('.md')))
+    assert.ok(fs.readdirSync(path.join(wiki, '08_暗記')).every(name => name.endsWith('.md')))
   } finally {
     assert.ok(inside(fs.realpathSync(base), local) && base !== local)
     fs.rmSync(base, { recursive: true, force: true })
@@ -147,7 +147,7 @@ test('chunk metadata is optional and existing question, answer and history stay 
 })
 
 test('chunks may reuse lower levels across subjects without forcing adjacent levels or study order', () => {
-  const cssFile = '09_暗記/03_CSS.md'
+  const cssFile = '08_暗記/03_CSS.md'
   const docs = [{ path: file, source: '# JS\n' + chunk('JS-001', 1) }, { path: cssFile, source: '# CSS\n' + chunk('CSS-001', 21, 'JS-001') }]
   const result = buildDecks(docs, { files: { [file]: {}, [cssFile]: {} } })
   assert.equal(result[1].cards[0].level, 21)
@@ -170,21 +170,21 @@ test('invalid chunk levels and duplicate, missing or non-lower dependencies stop
 })
 
 test('allowed card images use encoded public URLs and site base; denied images do not leak', () => {
-  const image = '07_画像/02_img/暗記/card.svg'
+  const image = '06_画像/02_img/暗記/card.svg'
   const input = '# JS\n' + chunk('JS-001', 1, '', '![図](../' + image + ') ![非公開](../private/hidden.svg)')
   const result = buildDecks([{ path: file, source: input }], { files: { [file]: {}, [image]: {} } }, '/Wiki-Site/')[0].cards[0]
-  assert.match(result.answerHtml, /src="\/Wiki-Site\/07_%/)
+  assert.match(result.answerHtml, /src="\/Wiki-Site\/06_%/)
   assert.ok(result.answerHtml.includes(encodeURIComponent('暗記') + '/card.svg'))
   assert.doesNotMatch(result.answerHtml, /private|hidden\.svg/)
 })
 
 
 test('build asset collection includes only allowed images from card decks, excluding code examples', () => {
-  const image = '07_画像/02_img/暗記/card.svg'
-  const example = '07_画像/02_img/暗記/example.svg'
+  const image = '06_画像/02_img/暗記/card.svg'
+  const example = '06_画像/02_img/暗記/example.svg'
   const doc = '# JS\n' + card('JS-001', '![図](../' + image + ')', '~~~md\n![例](../' + example + ')\n~~~\n![非公開](../private/hidden.svg)')
-  const published = { files: { [file]: {}, [image]: {}, [example]: {}, '09_暗記/01_暗記の使い方.md': {} } }
-  assert.deepEqual(deckAssets([{ path: file, source: doc }, { path: '09_暗記/01_暗記の使い方.md', source: '![例](../' + example + ')' }], published), [image])
+  const published = { files: { [file]: {}, [image]: {}, [example]: {}, '08_暗記/01_暗記の使い方.md': {} } }
+  assert.deepEqual(deckAssets([{ path: file, source: doc }, { path: '08_暗記/01_暗記の使い方.md', source: '![例](../' + example + ')' }], published), [image])
 })
 
 test('phonetic markers cover each reading label and paragraph or list without covering code or explanation', () => {
@@ -199,7 +199,7 @@ test('phonetic markers cover each reading label and paragraph or list without co
 })
 
 test('terms in exam questions and answers link directly to published explanation headings', () => {
-  const file = '09_暗記/資格試験/01_ITパスポート.md'
+  const file = '08_暗記/資格試験/01_ITパスポート.md'
   const explanation = '02_基礎/17_ITパスポート/02_経営戦略.md'
   const link = '[SWOT分析](../../' + explanation + '#swot分析)'
   const privateLink = '[未公開](../../private/秘密.md#用語)'

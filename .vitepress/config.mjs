@@ -26,11 +26,20 @@ function makeSidebar() {
     for (const part of parts.slice(0, -1)) node = node[part] ||= {}
     node[parts.at(-1)] = rel
   }
-  const visit = (node) => Object.entries(node).map(([name, value]) => typeof value === 'string'
+  const sectionTitles = {
+    '01_導入': '初級',
+    '02_基礎': '中級',
+    '03_詳細': '上級',
+    '04_参照': '辞書'
+  }
+  const visit = (node, topLevel = false) => Object.entries(node).map(([name, value]) => typeof value === 'string'
     ? { text: pageTitle(value), link: '/' + value.replace(/\.md$/, '.html') }
-    : { text: displayTitle(name), collapsed: true, items: [...visit(value), ...(name === '09_暗記' ? examEntries(Object.keys(manifest.files)) : [])] })
-  return [{ text: 'ホーム', link: '/' }, ...visit(tree)]
+    : { text: (topLevel && sectionTitles[name]) || displayTitle(name), collapsed: true, items: [...visit(value), ...(name === '08_暗記' ? examEntries(Object.keys(manifest.files)) : [])] })
+  return [{ text: 'ホーム', link: '/' }, ...visit(tree, true)]
 }
+const sidebar = makeSidebar()
+const flattenLinks = items => items.flatMap(item => item.link ? [item.link] : flattenLinks(item.items || []))
+const firstArticle = flattenLinks(sidebar).find(link => link !== '/')
 const base = process.env.SITE_BASE || '/'
 if (!base.startsWith('/') || !base.endsWith('/')) throw new Error('SITE_BASE must start and end with /')
 
@@ -46,8 +55,16 @@ export default defineConfig({
   appearance: false,
   vite: {
     build: { assetsInlineLimit: 0 },
-    // Keep VitePress mobile navigation; replace only its article tree.
-    resolve: { alias: [{ find: './VPSidebarGroup.vue', replacement: path.join(root, '.vitepress/theme/SidebarGroup.vue') }] }
+    // Use the Wiki article tree and omit the unused header menu.
+    resolve: {
+      alias: [
+        { find: './VPSidebarGroup.vue', replacement: path.join(root, '.vitepress/theme/SidebarGroup.vue') },
+        { find: './VPDocFooter.vue', replacement: path.join(root, '.vitepress/theme/ArticleFooter.vue') },
+        { find: './VPNavBarHamburger.vue', replacement: path.join(root, '.vitepress/theme/NoHeaderMenu.js') },
+        { find: './VPNavScreen.vue', replacement: path.join(root, '.vitepress/theme/NoHeaderMenu.js') },
+        { find: './components/VPLocalNav.vue', replacement: path.join(root, '.vitepress/theme/NoHeaderMenu.js') }
+      ]
+    }
   },
   transformPageData(page) {
     if (isDeckPath(page.relativePath)) {
@@ -55,6 +72,8 @@ export default defineConfig({
       page.frontmatter.sidebar = false
       page.frontmatter.outline = false
     }
+    // The first article does not need a separate Previous: Home card.
+    if ('/' + page.relativePath.replace(/\.md$/, '.html') === firstArticle && page.frontmatter.prev === undefined) page.frontmatter.prev = false
     page.title = displayTitle(page.title)
     if (page.frontmatter.title) page.frontmatter.title = displayTitle(page.frontmatter.title)
   },
@@ -73,7 +92,7 @@ export default defineConfig({
     }
   },
   markdown: {
-    anchor: { slugify },
+    anchor: { slugify, permalink: false },
     headers: { slugify },
     toc: { slugify },
     config(md) {
@@ -84,7 +103,7 @@ export default defineConfig({
   },
   themeConfig: {
     siteTitle: 'Web制作・学習Wiki',
-    sidebar: makeSidebar(),
+    sidebar,
     nav: [],
     aside: false,
     outline: false,

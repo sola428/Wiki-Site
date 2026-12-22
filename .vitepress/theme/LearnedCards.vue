@@ -26,7 +26,7 @@ onUnmounted(() => window.removeEventListener('storage', storageChanged))
 
 <template>
   <section class="learned" :class="{ 'hide-phonetic': !phonetic }" aria-label="覚えた問題の一覧">
-    <a :href="withBase('/09_暗記/01_暗記の使い方.html')">暗記の使い方</a>
+    <a :href="withBase('/08_暗記/01_暗記の使い方.html')">暗記の使い方</a>
     <p v-if="!ready" role="status">学習履歴を読み込んでいます。</p>
     <p v-else-if="notice" class="notice" role="status">{{ notice }}</p>
     <template v-else>

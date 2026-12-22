@@ -1,11 +1,11 @@
-export const examRoot = '09_暗記/資格試験/'
+export const examRoot = '08_暗記/資格試験/'
 
 export function isExamPath(file) {
   return typeof file === 'string' && file.startsWith(examRoot)
 }
 
 export function isExamDeckPath(file) {
-  return /^09_暗記\/資格試験\/(?!00_)[^/]+\.md$/.test(file) && !file.endsWith('_覚えたリスト.md')
+  return /^08_暗記\/資格試験\/(?!00_)[^/]+\.md$/.test(file) && !file.endsWith('_覚えたリスト.md')
 }
 
 export function examGroup(file) {
