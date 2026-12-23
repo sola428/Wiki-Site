@@ -12,6 +12,11 @@ export function articleKey(link) {
   } catch { return '' }
 }
 
+export function isCheckableArticle(link) {
+  const key = articleKey(link)
+  return !!key && !['04_参照', '08_暗記'].includes(key.split('/')[0])
+}
+
 export function createArticleUnderstanding(storage) {
   const state = reactive({ checked: {}, notice: '' })
   return {

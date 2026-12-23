@@ -1,7 +1,7 @@
 <script setup>
 import { computed, inject, ref, watch } from 'vue'
 import { useData, withBase } from 'vitepress'
-import { articleKey, understandingKey } from './article-understanding.mjs'
+import { isCheckableArticle, understandingKey } from './article-understanding.mjs'
 const understanding = inject(understandingKey)
 const props = defineProps({ item: { type: Object, required: true } })
 const { page } = useData()
@@ -33,7 +33,7 @@ function toggle(event) {
   <div v-else-if="item.items" class="chapter-links">
     <SidebarEntry v-for="child in item.items" :key="child.link || child.text" :item="child" />
   </div>
-  <div v-else-if="understanding && articleKey(item.link)" class="chapter-row">
+  <div v-else-if="understanding && isCheckableArticle(item.link)" class="chapter-row">
     <label class="chapter-check" :title="item.text + 'を理解した'">
       <input type="checkbox" :checked="understanding.isChecked(item.link)" :aria-label="item.text + 'を理解した'"
         @change="understanding.setChecked(item.link, $event.target.checked)">

@@ -162,3 +162,37 @@ test('header shows the chapter and section without treating the learning categor
     }
   } finally {mounted.close()}
 })
+
+
+test('dictionary and memorization navigation keeps links without understanding checkboxes', async()=>{
+  for (const [prev,next,expected] of [
+    [{link:'/04_参照/用語.html',text:'辞書'},{link:'/08_暗記/01_暗記の使い方.html',text:'暗記'},0],
+    [{link:'/02_基礎/記事.html',text:'記事'},{link:'/04_%E5%8F%82%E7%85%A7/term.html',text:'辞書'},1]
+  ]) {
+    const mounted=mount(prev,next,createArticleUnderstanding())
+    try {
+      const footer=all(mounted.root,n=>n.tag==='footer')[0], sidebar=all(mounted.root,n=>n.tag==='aside')[0]
+      assert.equal(checkboxes(footer).length,expected)
+      assert.equal(checkboxes(sidebar).length,expected)
+      assert.deepEqual(all(footer,n=>n.tag==='a').map(n=>n.props.href),[prev.link,next.link])
+      assert.deepEqual(all(sidebar,n=>n.tag==='a').map(n=>n.props.href),[prev.link,next.link])
+    } finally {mounted.close()}
+  }
+})
+
+test('dictionary and memorization header retains its title without a checkbox or label', async()=>{
+  const mounted=mount(null,null,createArticleUnderstanding(),true)
+  try {
+    const header=all(mounted.root,n=>n.tag==='header')[0]
+    for (const relativePath of ['04_参照/用語.md','08_暗記/01_暗記の使い方.md','08_%E6%9A%97%E8%A8%98/資格試験/使い方.md']) {
+      globalThis.__articleFooterData.page.value={relativePath,title:'01_使い方'}
+      await Vue.nextTick()
+      assert.equal(checkboxes(header).length,0)
+      assert.equal(all(header,n=>n.tag==='label').length,0)
+      assert.equal(all(header,n=>n.tag==='span'&&n.props.class==='current-article-name')[0].text,'使い方')
+    }
+    globalThis.__articleFooterData.page.value={relativePath:'02_基礎/記事.md',title:'記事'}
+    await Vue.nextTick()
+    assert.equal(checkboxes(header).length,1)
+  } finally {mounted.close()}
+})

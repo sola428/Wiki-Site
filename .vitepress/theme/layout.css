@@ -55,6 +55,7 @@
   line-height: 1.5;
   cursor: pointer;
 }
+.current-article-static { cursor: default; }
 .current-article input { flex: 0 0 auto; width: 17px; height: 17px; margin: 0; accent-color: var(--vp-c-brand-1); cursor: pointer; }
 .current-article input:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 3px; }
 .current-article-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

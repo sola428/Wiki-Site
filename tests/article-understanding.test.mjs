@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { articleKey, createArticleUnderstanding, understandingStorageKey } from '../.vitepress/theme/article-understanding.mjs'
+import { articleKey, isCheckableArticle, createArticleUnderstanding, understandingStorageKey } from '../.vitepress/theme/article-understanding.mjs'
 
 const storage = () => { const values = new Map(); return { values, getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) } }
 
@@ -53,4 +53,25 @@ test('navigation targets outside article pages cannot write understanding state'
   checks.setChecked('/', true); checks.setChecked('https://example.com/a.html', true)
   checks.setChecked('/a.html', 'true')
   assert.equal(saved.values.size, 0)
+})
+
+
+test('dictionary and memorization paths have no understanding check while article keys remain compatible', () => {
+  for (const link of [
+    '/04_参照/用語.md', '/08_暗記/01_暗記の使い方.html',
+    '/08_暗記/資格試験/学習.html#question',
+    '/04_%E5%8F%82%E7%85%A7/%E7%94%A8%E8%AA%9E.html',
+    '/08_%E6%9A%97%E8%A8%98/01_list.html',
+    '/', 'https://example.com/a.html', '/bad%.html'
+  ]) assert.equal(isCheckableArticle(link), false, link)
+  for (const link of ['/01_導入/記事.md', '/02_基礎/記事.html', '/03_詳細/記事.html#heading', '/05_疑問/記事.md']) {
+    assert.equal(isCheckableArticle(link), true, link)
+  }
+  const saved = storage()
+  saved.setItem(understandingStorageKey, JSON.stringify({version:1,articles:['02_基礎/記事.html','04_参照/用語.html','08_暗記/学習.html']}))
+  const previous = saved.getItem(understandingStorageKey)
+  const checks = createArticleUnderstanding(saved); checks.restore()
+  assert.equal(checks.state.notice, '')
+  assert.equal(checks.isChecked('/02_基礎/記事.md'), true)
+  assert.equal(saved.getItem(understandingStorageKey), previous)
 })

@@ -6,7 +6,7 @@ import { usePrevNext } from '../../node_modules/vitepress/dist/client/theme-defa
 import VPLink from '../../node_modules/vitepress/dist/client/theme-default/components/VPLink.vue'
 import VPDocFooterLastUpdated from '../../node_modules/vitepress/dist/client/theme-default/components/VPDocFooterLastUpdated.vue'
 
-import { articleKey, understandingKey } from './article-understanding.mjs'
+import { isCheckableArticle, understandingKey } from './article-understanding.mjs'
 
 const understanding = inject(understandingKey)
 const { theme, page, frontmatter } = useData()
@@ -52,7 +52,7 @@ const showFooter = computed(
       <span class="visually-hidden" id="doc-footer-aria-label">Pager</span>
 
       <div class="pager" :class="{ 'has-link': control.prev?.link }">
-        <label v-if="understanding && articleKey(control.prev?.link)" class="pager-check"
+        <label v-if="understanding && isCheckableArticle(control.prev?.link)" class="pager-check"
           :title="control.prev.text + 'を理解した'">
           <input type="checkbox" :checked="understanding.isChecked(control.prev.link)"
             :aria-label="control.prev.text + 'を理解した'"
@@ -71,7 +71,7 @@ const showFooter = computed(
         </VPLink>
       </div>
       <div class="pager" :class="{ 'has-link': control.next?.link }">
-        <label v-if="understanding && articleKey(control.next?.link)" class="pager-check"
+        <label v-if="understanding && isCheckableArticle(control.next?.link)" class="pager-check"
           :title="control.next.text + 'を理解した'">
           <input type="checkbox" :checked="understanding.isChecked(control.next.link)"
             :aria-label="control.next.text + 'を理解した'"
