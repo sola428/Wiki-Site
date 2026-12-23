@@ -12,15 +12,20 @@
 .Layout .VPSidebar .curtain { display: none; }
 .Layout .VPDoc .content { min-width: 0; }
 .Layout .VPDoc .content-container { max-width: 800px; }
-/* The title and menu share the article column's left edge. */
+/* The header background and controls share the article column's width. */
 .wiki-shell { --wiki-header-start: max(20px, calc((100% - 800px) / 2)); }
+.wiki-shell .Layout .VPNavBar.has-sidebar {
+  width: calc(100% - 40px);
+  max-width: 800px;
+  margin-inline: auto;
+}
 .wiki-shell .Layout .VPNavBar.has-sidebar .wrapper { padding-inline: 0; }
 .wiki-shell .Layout .VPNavBar.has-sidebar .container {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   column-gap: 20px;
-  width: calc(100% - 40px);
+  width: 100%;
   max-width: 800px;
 }
 .wiki-shell .Layout .VPNavBar.has-sidebar .container > .title {
@@ -83,7 +88,7 @@
 }
 @media (min-width: 960px) {
   .wiki-shell { --wiki-header-start: max(40px, calc((100% - 800px) / 2)); }
-  .wiki-shell .Layout .VPNavBar.has-sidebar .container { width: calc(100% - 80px); }
+  .wiki-shell .Layout .VPNavBar.has-sidebar { width: calc(100% - 80px); }
   .Layout .VPDoc { padding: 40px 40px 0; }
   .Layout .VPDoc .content { padding: 0 0 80px; }
   .wiki-sidebar-unpinned .Layout .VPSidebar {
@@ -143,7 +148,7 @@
   .Layout .VPNavBarTitle .title { font-size: 13px; }
 }
 @media (max-width: 360px) {
-  .wiki-shell .Layout .VPNavBar.has-sidebar .container { width: calc(100% - 32px); }
+  .wiki-shell .Layout .VPNavBar.has-sidebar { width: calc(100% - 32px); }
   .wiki-shell { --wiki-header-start: 16px; }
   .Layout .VPDoc.has-sidebar { padding-inline: 16px; }
   .vp-doc h1 { font-size: 24px; }
