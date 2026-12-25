@@ -9,7 +9,6 @@ import WikiProgress from './WikiProgress.vue'
 import DefaultTheme from 'vitepress/theme'
 import AnimationPlayer from './AnimationPlayer.vue'
 import SidebarLayout from './SidebarLayout.vue'
-import CurrentArticle from './CurrentArticle.vue'
 import './style.css'
 import './layout.css'
 
@@ -19,7 +18,6 @@ export default {
     setup() {
       const { frontmatter } = useData()
       return () => h(SidebarLayout, { class: { 'wiki-flashcards': frontmatter.value.layout === 'flashcards' } }, {
-        'nav-bar-content-before': () => h(CurrentArticle),
         [frontmatter.value.layout === 'flashcards' ? 'layout-bottom' : 'doc-after']: () => h(AnalyticsConsent)
       })
     }

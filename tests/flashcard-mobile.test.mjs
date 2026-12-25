@@ -209,7 +209,7 @@ test('legacy count preferences migrate to tens while learning history and all mo
 
 const swipeTarget = (kind) => ({
   closest: () => kind === 'card' ? null : {
-    matches: selector => selector === '.question, .controls button' && ['question', 'rating', 'reveal'].includes(kind)
+    matches: selector => selector === '.question, .question-controls button' && ['question', 'rating', 'reveal'].includes(kind)
   }
 })
 

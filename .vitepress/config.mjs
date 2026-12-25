@@ -62,7 +62,8 @@ export default defineConfig({
     // Use the Wiki article tree and omit the unused header menu.
     resolve: {
       alias: [
-        { find: './VPSidebarGroup.vue', replacement: path.join(root, '.vitepress/theme/SidebarGroup.vue') },
+        { find: './components/VPNav.vue', replacement: path.join(root, '.vitepress/theme/NoHeaderMenu.js') },
+        { find: './components/VPSidebar.vue', replacement: path.join(root, '.vitepress/theme/NoHeaderMenu.js') },
         { find: './VPDocFooter.vue', replacement: path.join(root, '.vitepress/theme/ArticleFooter.vue') },
         { find: './VPNavBarHamburger.vue', replacement: path.join(root, '.vitepress/theme/NoHeaderMenu.js') },
         { find: './VPNavScreen.vue', replacement: path.join(root, '.vitepress/theme/NoHeaderMenu.js') },

@@ -65,7 +65,7 @@ async function showExplanation(event) {
   const request = new AbortController()
   termRequest = request
   term.value = { title: link.textContent.trim(), href: url.href, loading: true, html: '', error: false }
-  if (!termDialog.value.open) termDialog.value.showModal()
+  if (!termDialog.value.open) termDialog.value.show()
   try {
     const response = await fetch(url.href.split('#')[0], { signal: request.signal, mode: 'same-origin', credentials: 'same-origin' })
     if (!response.ok) throw new Error('Explanation unavailable')
@@ -78,8 +78,9 @@ async function showExplanation(event) {
 function termClosed() { termRequest?.abort(); term.value = null }
 function closeTerm() { termDialog.value.close(); termClosed() }
 const remembered = computed(() => learnedCards(decks, study.history))
-function openModal(kind) { modal.value = kind; swipe.cancel(); dialog.value?.showModal() }
+function openModal(kind) { modal.value = kind; swipe.cancel(); dialog.value?.show() }
 function closeModal() { dialog.value?.close(); modal.value = '' }
+function closeActiveDialog() { if (term.value) closeTerm(); else closeModal() }
 function restoreCounts() {
   const result = loadCounts(() => window.localStorage)
   counts.value = result.counts
@@ -190,9 +191,14 @@ function reset() {
   if (window.confirm('この選択範囲の学習履歴をリセットして、覚えた問題も再出題しますか？')) { study.reset(); persist(); focusQuestion() }
 }
 function keyboard(event) {
-  if (modal.value || term.value || event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !ready.value || (!activeCard.value && !(['ArrowUp', 'ArrowLeft'].includes(event.key) && study.canGoBack))) return
+  if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  if (modal.value || term.value) {
+    if (event.key === 'Escape') { event.preventDefault(); closeActiveDialog() }
+    return
+  }
+  if (!ready.value || (!activeCard.value && !(['ArrowUp', 'ArrowLeft'].includes(event.key) && study.canGoBack))) return
   const control = event.target?.closest?.('a, button, input, select, textarea, [contenteditable], [role="textbox"], .VPSidebar')
-  if (event.target?.isContentEditable || (control && !control.matches('.question, .controls button'))) return
+  if (event.target?.isContentEditable || (control && !control.matches('.question, .question-controls button'))) return
   if (event.key === 'Escape' && cardOnly.value) { event.preventDefault(); toggleCardOnly(); focusQuestion(); return }
   if (reviewCard.value && event.key !== 'ArrowDown') return
   if (!['ArrowLeft', 'ArrowRight', 'ArrowDown', ' ', 'ArrowUp'].includes(event.key)) return
@@ -225,99 +231,104 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section class="flashcards" :class="{ 'card-only': cardOnly }" aria-labelledby="flashcard-title" @click="showExplanation">
+  <section class="flashcard" :class="{ 'card-only': cardOnly }" aria-labelledby="flashcard-title" @click="showExplanation">
     <div class="card-anchors" aria-hidden="true"><span v-for="card in deck?.cards || []" :id="card.id.toLowerCase()" :key="card.id" /></div>
-    <header v-show="!cardOnly">
+    <header v-show="!cardOnly" class="flashcard__heading">
       <h1 id="flashcard-title">{{ selection.technology ? selection.technology + '単語帳' : '暗記カード' }}</h1>
     </header>
-    <fieldset v-show="!cardOnly && !reviewCard" class="classification" :disabled="!ready">
-      <legend>学習する範囲</legend>
-      <label>用途
-        <select class="purpose-select" :value="selection.purpose" @change="choosePurpose($event.target.value)">
-          <option v-for="purpose in purposes" :key="purpose" :value="purpose">{{ purpose }}</option>
-        </select>
-      </label>
-      <label>技術分野
-        <select class="technology-select" :value="selection.technology" :disabled="!technologies.length" @change="chooseTechnology($event.target.value)">
-          <option v-if="!technologies.length" value="">準備中</option>
-          <option v-for="technology in technologies" :key="technology" :value="technology">{{ technology }}</option>
-        </select>
-      </label>
-    </fieldset>
-    <div v-show="!cardOnly && !reviewCard" class="summary" aria-live="polite">
-      <div class="set-progress"><span class="eyebrow">このセット</span><p v-if="study.order.length"><strong>{{ study.index + 1 }}</strong> / {{ study.order.length }} 問</p><p v-else>{{ study.cards.length ? '完了' : '準備中' }}</p></div>
-      <div class="history-actions">
-        <button type="button" class="reset" :disabled="!ready || !study.cards.length" @click="reset">リセット</button>
-        <button type="button" class="learned-link" :disabled="!ready" @click="openModal('learned')">覚えたリスト</button>
-        <button type="button" class="counts-link" :disabled="!ready" @click="openModal('counts')">回数表</button>
-      </div>
-      <div class="mastery"><span class="eyebrow">習得率 {{ study.percent }}%・覚えた {{ study.knownCount }} 問</span><progress :value="study.knownCount" :max="study.cards.length || 1" aria-label="選択範囲の習得率" /></div>
-    </div>
-    <fieldset v-show="!cardOnly && !reviewCard" class="options" :disabled="!ready">
-      <legend>出題の設定</legend>
-      <label>出題数
-        <select :value="study.batchSize" @change="changeBatchSize(Number($event.target.value))">
-          <option v-for="count in batchSizes" :key="count" :value="count">{{ count }}問</option>
-          <option :value="0">未習得の全問</option>
-        </select>
-      </label>
-      <label>開始する問題
-        <select class="start-question" :value="study.startQuestion" :disabled="!selectedCards.length" @change="changeStartQuestion(Number($event.target.value))">
-          <option :value="0">指定なし</option>
-          <option v-for="number in starts" :key="number" :value="number">問題{{ number }}</option>
-        </select>
-      </label>
-      <label><input type="checkbox" :checked="study.shuffled" @change="study.setRandom($event.target.checked)">ランダム順</label>
-    </fieldset>
-    <p v-if="reviewNotice" class="notice" role="status">{{ reviewNotice }}</p>
-    <p v-if="reviewCard" class="review-note" role="status">{{ reviewCard.id }}を確認しています。学習履歴は変更しません。<button type="button" class="finish-review" @click="finishReview">通常の学習へ戻る</button></p>
-    <p v-show="!cardOnly" v-if="settingsNotice" class="notice" role="status">{{ settingsNotice }}</p>
-    <p v-if="!ready" class="loading" role="status">学習履歴を読み込んでいます。</p>
-    <template v-else-if="activeCard">
-      <div v-show="!cardOnly && !reviewCard" class="position"><span class="key-guide"><span class="keyboard-guide">← 戻る / ↓ またはクリックで答え / スペースで〇 / → 次へ</span><span class="touch-guide">タップで答えを開閉 / 〇で覚えた / 左スワイプで次へ・右スワイプで戻る</span></span></div>
-      <div v-if="hasPhonetic" v-show="!cardOnly" class="card-preferences">
-        <div class="display-options">
+    <div class="flashcard__body" :inert="Boolean(modal || term)">
+      <section v-show="!cardOnly && !reviewCard" class="study-settings" aria-labelledby="study-settings-title">
+        <h2 id="study-settings-title" class="block-title">学習設定</h2>
+        <fieldset class="study-settings__fields" :disabled="!ready" aria-labelledby="study-settings-title">
+          <label>用途
+            <select class="purpose-select" :value="selection.purpose" @change="choosePurpose($event.target.value)">
+              <option v-for="purpose in purposes" :key="purpose" :value="purpose">{{ purpose }}</option>
+            </select>
+          </label>
+          <label>技術分野
+            <select class="technology-select" :value="selection.technology" :disabled="!technologies.length" @change="chooseTechnology($event.target.value)">
+              <option v-if="!technologies.length" value="">準備中</option>
+              <option v-for="technology in technologies" :key="technology" :value="technology">{{ technology }}</option>
+            </select>
+          </label>
+          <label>出題数
+            <select :value="study.batchSize" @change="changeBatchSize(Number($event.target.value))">
+              <option v-for="count in batchSizes" :key="count" :value="count">{{ count }}問</option>
+              <option :value="0">未習得の全問</option>
+            </select>
+          </label>
+          <label>開始する問題
+            <select class="start-question" :value="study.startQuestion" :disabled="!selectedCards.length" @change="changeStartQuestion(Number($event.target.value))">
+              <option :value="0">指定なし</option>
+              <option v-for="number in starts" :key="number" :value="number">問題{{ number }}</option>
+            </select>
+          </label>
+          <label class="random-order"><input type="checkbox" :checked="study.shuffled" @change="study.setRandom($event.target.checked)">ランダム順</label>
+        </fieldset>
+      </section>
+      <section v-show="!cardOnly && !reviewCard" class="study-progress" aria-labelledby="study-progress-title" aria-live="polite">
+        <h2 id="study-progress-title" class="block-title">学習進捗</h2>
+        <div class="study-progress__actions">
+          <button type="button" class="learned-link" :disabled="!ready" @click="openModal('learned')">覚えたリスト</button>
+          <button type="button" class="counts-link" :disabled="!ready" @click="openModal('counts')">回数表</button>
+          <button type="button" class="reset" :disabled="!ready || !study.cards.length" @click="reset">リセット</button>
+        </div>
+        <p class="study-progress__position" v-if="study.order.length"><strong>{{ study.index + 1 }} / {{ study.order.length }}問</strong></p>
+        <p class="study-progress__position" v-else>{{ study.cards.length ? '完了' : '準備中' }}</p>
+        <p class="study-progress__mastery">習得率 {{ study.percent }}%・覚えた {{ study.knownCount }}問</p>
+        <progress class="study-progress__bar" :value="study.knownCount" :max="study.cards.length || 1" aria-label="選択範囲の習得率" />
+      </section>
+      <p v-if="reviewNotice" class="notice" role="status">{{ reviewNotice }}</p>
+      <p v-if="reviewCard" class="review-note" role="status">{{ reviewCard.id }}を確認しています。学習履歴は変更しません。<button type="button" class="finish-review" @click="finishReview">通常の学習へ戻る</button></p>
+      <p v-show="!cardOnly" v-if="settingsNotice" class="notice" role="status">{{ settingsNotice }}</p>
+      <p v-if="!ready" class="loading" role="status">学習履歴を読み込んでいます。</p>
+      <template v-else-if="activeCard">
+        <div v-show="!cardOnly && !reviewCard" class="position"><span class="key-guide"><span class="keyboard-guide">← 戻る / ↓ またはクリックで答え / スペースで〇 / → 次へ</span><span class="touch-guide">タップで答えを開閉 / 〇で覚えた / 左スワイプで次へ・右スワイプで戻る</span></span></div>
+        <div v-if="hasPhonetic" v-show="!cardOnly" class="card-preferences">
           <button type="button" class="phonetic-toggle" :aria-pressed="phonetic" @click="togglePhonetic">音韻符号化 {{ phonetic ? 'ON' : 'OFF' }}</button>
         </div>
-      </div>
-      <div class="swipe-area" @pointerdown.passive="beginSwipe" @pointerup="endSwipe" @pointercancel="swipe.cancel()" @click.capture="blockSwipeClick">
-        <div class="card">
-          <div class="card-display">
-            <span class="eyebrow question-number">{{ reviewCard ? '確認 ' + reviewCard.id : '問題' + questionNumber + '/' + study.remainingCount }}</span>
-            <button v-if="!cardOnly" type="button" class="display-toggle" :aria-pressed="cardOnly" aria-label="周囲を隠す" title="周囲を隠す" @click="toggleCardOnly">
-              <span class="display-icon" aria-hidden="true">□</span>
-            </button>
+        <div class="swipe-area" @pointerdown.passive="beginSwipe" @pointerup="endSwipe" @pointercancel="swipe.cancel()" @click.capture="blockSwipeClick">
+          <div class="question-card">
+            <div class="card-display">
+              <span class="question-number">{{ reviewCard ? '確認 ' + reviewCard.id : '全' + selectedCards.length + '問中 ' + questionNumber + '問目' }}</span>
+              <button v-if="!cardOnly" type="button" class="display-toggle" :aria-pressed="cardOnly" aria-label="周囲を隠す" title="周囲を隠す" @click="toggleCardOnly">
+                <span class="display-icon" aria-hidden="true">□</span>
+              </button>
+            </div>
+            <div ref="question" class="question" role="group" aria-label="問題。押すと下に答えを表示" :aria-expanded="study.revealed" aria-controls="flashcard-answer" tabindex="0"
+              @click="flipQuestion" @keydown.enter.self.prevent="flipQuestion">
+              <span class="prompt" v-html="activeCard.questionHtml" />
+            </div>
+            <div v-if="study.revealed" id="flashcard-answer" class="answer" :class="{ 'hide-phonetic': !phonetic }" aria-live="polite" @click="flipQuestion">
+              <p class="eyebrow">答え</p><div v-html="activeCard.answerHtml" />
+            </div>
+            <div v-if="!reviewCard" class="question-controls">
+              <button type="button" class="previous" :disabled="!study.canGoBack" aria-keyshortcuts="ArrowLeft ArrowUp" aria-label="前の問題へ戻る" @click="move(-1); focusQuestion()">
+                <span aria-hidden="true">←</span><span class="control-caption">戻る</span>
+              </button>
+              <button type="button" class="primary" :class="{ 'rating-pressed': pressedRating === 'known' }" @pointerdown.left="pressedRating = 'known'" aria-keyshortcuts="Space" aria-label="覚えた" title="押すかスペースキーで〇" @click="rate(true)">
+                <span aria-hidden="true">〇</span>
+              </button>
+              <button type="button" class="next" :class="{ 'rating-pressed': pressedRating === 'unknown' }" @pointerdown.left="pressedRating = 'unknown'" aria-keyshortcuts="ArrowRight" aria-label="まだ覚えていないので次へ" title="未習得のまま次へ" @click="rate(false)">
+                <span aria-hidden="true">→</span><span class="control-caption">次へ</span>
+              </button>
+            </div>
           </div>
-          <div ref="question" class="question" role="group" aria-label="問題。押すと下に答えを表示" :aria-expanded="study.revealed" aria-controls="flashcard-answer" tabindex="0"
-            @click="flipQuestion" @keydown.enter.self.prevent="flipQuestion">
-            <span class="prompt" v-html="activeCard.questionHtml" />
-          </div>
-          <div v-if="study.revealed" id="flashcard-answer" class="answer" :class="{ 'hide-phonetic': !phonetic }" aria-live="polite" @click="flipQuestion">
-            <p class="eyebrow">答え</p><div v-html="activeCard.answerHtml" />
-          </div>
-          <div v-if="!reviewCard" class="controls">
-            <button type="button" class="previous" :disabled="!study.canGoBack" aria-keyshortcuts="ArrowLeft ArrowUp" aria-label="前の問題へ戻る" @click="move(-1); focusQuestion()">
-              <span aria-hidden="true">←</span><span class="control-caption">戻る</span>
-            </button>
-            <button type="button" class="primary" :class="{ 'rating-pressed': pressedRating === 'known' }" @pointerdown.left="pressedRating = 'known'" aria-keyshortcuts="Space" aria-label="覚えた" title="押すかスペースキーで〇" @click="rate(true)">
-              <span aria-hidden="true">〇</span>
-            </button>
-            <button type="button" class="next" :class="{ 'rating-pressed': pressedRating === 'unknown' }" @pointerdown.left="pressedRating = 'unknown'" aria-keyshortcuts="ArrowRight" aria-label="まだ覚えていないので次へ" title="未習得のまま次へ" @click="rate(false)">
-              <span aria-hidden="true">→</span><span class="control-caption">次へ</span>
-            </button>
-          </div>
+          <div v-if="study.revealed && activeCard.referenceHtml" class="references" v-html="activeCard.referenceHtml" />
         </div>
-        <div v-if="study.revealed && activeCard.referenceHtml" class="references" v-html="activeCard.referenceHtml" />
+        <nav v-show="!cardOnly" v-if="!reviewCard && study.hasMore" class="set-navigation" aria-label="セット移動">
+          <button type="button" class="next-batch" @click="startNextBatch">次のセットへ</button>
+        </nav>
+      </template>
+      <div v-else class="empty" role="status" @pointerdown.passive="beginSwipe" @pointerup="endSwipe" @pointercancel="swipe.cancel()" @click.capture="blockSwipeClick">
+        <h2>{{ study.hasMore ? 'このセットをすべて覚えました' : study.cards.length ? '全問、習得済みです' : selection.technology ? 'この選択範囲の問題は準備中です' : 'この用途の問題は準備中です' }}</h2>
+        <p v-if="study.hasMore">未習得の問題は、あと{{ study.remainingCount }}問あります。</p>
+        <p v-else>{{ study.cards.length ? 'もう一度出題するには、上の「リセット」を使ってください。' : '問題が追加されると、ここから学習できます。' }}</p>
+        <button v-if="study.hasMore" type="button" class="primary" @click="startNextBatch">次のセットへ</button>
       </div>
-      <button v-show="!cardOnly" v-if="!reviewCard && study.hasMore" type="button" class="next-batch" @click="startNextBatch">次のセットへ</button>
-    </template>
-    <div v-else class="empty" role="status" @pointerdown.passive="beginSwipe" @pointerup="endSwipe" @pointercancel="swipe.cancel()" @click.capture="blockSwipeClick">
-      <h2>{{ study.hasMore ? 'このセットをすべて覚えました' : study.cards.length ? '全問、習得済みです' : selection.technology ? 'この選択範囲の問題は準備中です' : 'この用途の問題は準備中です' }}</h2>
-      <p v-if="study.hasMore">未習得の問題は、あと{{ study.remainingCount }}問あります。</p>
-      <p v-else>{{ study.cards.length ? 'もう一度出題するには、上の「リセット」を使ってください。' : '問題が追加されると、ここから学習できます。' }}</p>
-      <button v-if="study.hasMore" type="button" class="primary" @click="startNextBatch">次のセットへ</button>
     </div>
     <p v-show="!cardOnly" v-if="countsNotice" class="notice" role="status">{{ countsNotice }}</p>
+    <button v-if="modal || term" class="dialog-backdrop" type="button" tabindex="-1" aria-label="一覧・解説を閉じる" @click="closeActiveDialog" @wheel.prevent />
     <dialog ref="dialog" class="history-modal" :class="{ 'hide-phonetic': !phonetic }" aria-labelledby="history-modal-title" @close="modal = ''">
       <div class="modal-heading">
         <h2 id="history-modal-title">{{ modal === 'learned' ? '覚えたリスト' : '回数表' }}</h2>
@@ -367,89 +378,107 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.flashcards { width: 100%; max-width: 880px; margin: 0 auto; padding: 20px 24px 32px; font-size: 16px; line-height: 1.75; }
-.flashcards.card-only { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; }
-header { margin: 12px 0; }
-h1 { font-size: clamp(24px, 4vw, 34px); font-weight: 700; line-height: 1.45; margin: 4px 0 6px; }
-.eyebrow { display: block; font-size: 14px; font-weight: 600; color: var(--vp-c-text-2); }
-.lead { color: var(--vp-c-text-2); }
-.classification { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; border: 0; padding: 0; margin: 0 0 12px; }
-.classification legend { margin-bottom: 6px; font-weight: 600; }
-.classification label { display: grid; gap: 4px; min-width: 0; font-size: 14px; }
-.classification select { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--vp-c-divider); border-radius: 8px; padding: 8px; color: var(--vp-c-text-1); background: var(--vp-c-bg); font: inherit; }
-@media (max-width: 640px) {
-  .classification { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-
+/* Shared design values for the study screen. */
+.flashcard {
+  --flashcard-space-small: 8px;
+  --flashcard-space-medium: 16px;
+  --flashcard-space-section: 24px;
+  --flashcard-radius: 8px;
+  --flashcard-input-height: 44px;
+  width: 100%; max-width: calc(var(--wiki-header-width, 800px) + var(--wiki-header-gap, 24px) + var(--wiki-header-gap, 24px)); margin: 0 auto; padding: var(--flashcard-space-section) var(--wiki-header-gap, 24px);
+  font-size: 16px; line-height: 1.75;
 }
-.summary { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; row-gap: 4px; align-items: center; padding: 10px 16px; background: var(--vp-c-bg-soft); border: 1px solid var(--vp-c-divider); border-radius: 12px; }
-.set-progress { grid-row: 1 / 3; }
-.summary strong { font-size: 26px; color: var(--vp-c-brand-1); }
-.mastery { grid-column: 2; grid-row: 2; display: grid; min-width: 0; gap: 6px; }
-progress { display: block; width: 100%; height: 12px; border: 0; border-radius: 20px; overflow: hidden; background: var(--vp-c-divider); accent-color: var(--vp-c-brand-1); }
+.flashcard__heading { margin: 0 0 var(--flashcard-space-section); }
+h1 { font-size: clamp(24px, 4vw, 34px); font-weight: 700; line-height: 1.45; margin: 0; }
+.flashcard__body { padding: var(--flashcard-space-medium); border: 1px solid var(--vp-c-divider); border-radius: var(--flashcard-radius); background: var(--vp-c-bg); }
+.block-title { margin: 0; font-size: 16px; line-height: 1.5; font-weight: 600; }
+.eyebrow { display: block; color: var(--vp-c-text-2); font-size: 14px; font-weight: 600; }
+.card-anchors { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* Study settings. */
+.study-settings { margin-bottom: var(--flashcard-space-section); padding: var(--flashcard-space-medium); border: 1px solid var(--vp-c-divider); border-radius: var(--flashcard-radius); }
+.study-settings .block-title { margin-bottom: var(--flashcard-space-small); }
+.study-settings__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--flashcard-space-small); min-width: 0; margin: 0; padding: 0; border: 0; }
+.study-settings label { display: grid; min-width: 0; gap: var(--flashcard-space-small); color: var(--vp-c-text-2); font-size: 14px; }
+.study-settings select { width: 100%; min-width: 0; height: var(--flashcard-input-height); padding: var(--flashcard-space-small); border: 1px solid var(--vp-c-divider); border-radius: var(--flashcard-radius); color: var(--vp-c-text-1); background: var(--vp-c-bg); font: inherit; font-size: 16px; line-height: 1.5; }
+.study-settings label.random-order { display: flex; grid-column: 1 / -1; align-items: center; color: var(--vp-c-text-1); cursor: pointer; }
+input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--vp-c-brand-1); }
+
+/* Study progress and history actions. */
+.study-progress { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--flashcard-space-small) var(--flashcard-space-medium); margin-bottom: var(--flashcard-space-section); padding: var(--flashcard-space-medium); border-radius: var(--flashcard-radius); background: var(--vp-c-bg-soft); }
+.study-progress__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--flashcard-space-small); }
+.study-progress__actions button { min-height: 32px; padding: 0; border: 0; color: var(--vp-c-text-2); background: transparent; font-size: 12px; }
+.study-progress__actions button:hover:not(:disabled) { color: var(--vp-c-brand-1); background: transparent; text-decoration: underline; }
+.study-progress__position { margin: 0; color: var(--vp-c-brand-1); font-size: 22px; line-height: 1.5; }
+.study-progress__position strong { font-weight: 600; }
+.study-progress__mastery { margin: 0; color: var(--vp-c-text-2); font-size: 14px; text-align: right; }
+.study-progress__bar { display: block; grid-column: 1 / -1; width: 100%; height: var(--flashcard-space-small); border: 0; border-radius: var(--flashcard-radius); overflow: hidden; background: var(--vp-c-divider); accent-color: var(--vp-c-brand-1); }
 progress::-webkit-progress-bar { background: var(--vp-c-divider); }
 progress::-webkit-progress-value { background: var(--vp-c-brand-1); }
 progress::-moz-progress-bar { background: var(--vp-c-brand-1); }
-.options { display: flex; flex-wrap: wrap; gap: 10px 16px; border: 0; padding: 0; margin: 12px 0 8px; }
-.options legend { margin-bottom: 6px; font-weight: 600; }
-.options label { display: flex; align-items: center; gap: 8px; cursor: pointer; flex-wrap: wrap; }
-input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--vp-c-brand-1); }
-.options select { min-height: 44px; border: 1px solid var(--vp-c-divider); border-radius: 8px; padding: 8px; color: var(--vp-c-text-1); background: var(--vp-c-bg); font: inherit; }
-.card-anchors { height: 0; overflow: hidden; }
-.review-note { padding: 12px; background: var(--vp-c-brand-soft); border-radius: 8px; }
-.finish-review { display: block; min-height: 44px; color: var(--vp-c-brand-1); text-decoration: underline; }
-.position { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; color: var(--vp-c-text-2); font-size: 14px; margin-bottom: 6px; }
-.key-guide { font-size: 12px; }
+
+/* Question card and its optional answer. */
+.position { display: flex; justify-content: flex-end; margin-bottom: var(--flashcard-space-small); color: var(--vp-c-text-2); font-size: 12px; }
 .touch-guide { display: none; }
-.answer :deep(img) { display: block; max-width: 100%; height: auto; margin: 10px 0; }
-.card-display { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 20px 0; }
-.card-display .question-number { padding-top: 0; }
-.card-preferences { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 0 8px; }
-.display-options { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-button.phonetic-toggle { min-height: 44px; padding: 6px 10px; font-size: 12px; line-height: 1.5; }
-.answer.hide-phonetic :deep(.phonetic-reading) { display: none; }
-button.display-toggle { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; min-height: 44px; padding: 10px; color: var(--vp-c-brand-1); }
-.display-icon { display: block; font-size: 26px; line-height: 1; }
-button.display-toggle, button.display-toggle:hover:not(:disabled) { background: var(--vp-c-bg); }
-:global(html.wiki-card-only .VPNav), :global(html.wiki-card-only .VPLocalNav), :global(html.wiki-card-only .VPFooter), :global(html.wiki-card-only .analytics-preferences), :global(html.wiki-card-only .analytics) { display: none; }
-:global(html.wiki-card-only .VPContent) { padding-top: 0; }
+.card-preferences { display: flex; justify-content: flex-end; margin-bottom: var(--flashcard-space-small); }
+button.phonetic-toggle { min-height: var(--flashcard-input-height); padding: var(--flashcard-space-small) var(--flashcard-space-medium); font-size: 12px; }
 .swipe-area { touch-action: pan-y pinch-zoom; }
-.card { border: 1px solid var(--vp-c-divider); border-radius: 16px; overflow: hidden; background: var(--vp-c-bg); }
-button { font: inherit; color: var(--vp-c-text-1); cursor: pointer; border: 1px solid var(--vp-c-divider); border-radius: 8px; padding: 10px 18px; background: var(--vp-c-bg); min-height: 44px; }
+.question-card { padding: var(--flashcard-space-medium); border: 1px solid var(--vp-c-divider); border-radius: var(--flashcard-radius); overflow: hidden; background: var(--vp-c-bg); }
+.card-display { display: flex; align-items: center; justify-content: space-between; gap: var(--flashcard-space-small); }
+.question-number { color: var(--vp-c-text-2); font-size: 14px; }
+button.display-toggle { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; min-height: 44px; padding: var(--flashcard-space-small); border: 0; color: var(--vp-c-brand-1); background: transparent; }
+button.display-toggle:hover:not(:disabled) { background: var(--vp-c-bg-soft); }
+.display-icon { display: block; font-size: 22px; line-height: 1; }
+.question { display: flex; align-items: center; width: 100%; min-height: 168px; padding: var(--flashcard-space-section) 0; border: 0; border-radius: 0; color: var(--vp-c-text-1); text-align: left; cursor: pointer; -webkit-user-select: text; user-select: text; }
+.prompt { display: block; margin: 0; font-size: clamp(22px, 2.5vw, 24px); font-weight: 600; line-height: 1.7; overflow-wrap: anywhere; }
+.answer { margin-bottom: var(--flashcard-space-medium); padding: var(--flashcard-space-medium); border-top: 1px solid var(--vp-c-divider); border-radius: var(--flashcard-radius); background: var(--vp-c-bg-alt); overflow-wrap: anywhere; }
+.answer :deep(p) { margin: var(--flashcard-space-small) 0 0; }
+.answer :deep(img) { display: block; max-width: 100%; height: auto; margin: var(--flashcard-space-medium) 0; }
+.answer :deep(pre) { max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; padding: var(--flashcard-space-medium); }
+.answer.hide-phonetic :deep(.phonetic-reading) { display: none; }
+.prompt :deep(a), .answer :deep(a) { color: var(--vp-c-brand-1); text-decoration: underline; text-underline-offset: 3px; }
+.prompt :deep(a:focus-visible), .answer :deep(a:focus-visible) { outline: 3px solid var(--vp-c-brand-1); outline-offset: 3px; }
+:deep(code) { font-family: var(--vp-font-family-mono); font-size: .95em; border-radius: 4px; background: var(--vp-c-bg-soft); padding: 2px 5px; }
+.references { margin-top: var(--flashcard-space-small); font-size: 14px; }
+.references :deep(a) { color: var(--vp-c-brand-1); text-decoration: underline; }
+.references :deep(.unavailable) { color: var(--vp-c-text-2); }
+
+/* Question controls. Keep the existing known button and rating feedback. */
+button { font: inherit; color: var(--vp-c-text-1); cursor: pointer; border: 1px solid var(--vp-c-divider); border-radius: var(--flashcard-radius); padding: 8px 16px; background: var(--vp-c-bg); min-height: 44px; }
 button:hover:not(:disabled):not(.question) { background: var(--vp-c-bg-soft); }
 button:disabled { opacity: .45; cursor: default; }
 button:focus-visible, .question:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--vp-c-brand-1); outline-offset: 4px; }
 .question:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: -3px; }
-.question { cursor: pointer; color: var(--vp-c-text-1); min-height: 44px; -webkit-user-select: text; user-select: text; display: block; width: 100%; border: 0; border-radius: 0; padding: 18px 20px; text-align: left; }
-.prompt { display: block; margin: 8px 0 12px; min-height: 0; font-size: clamp(18px, 3vw, 23px); font-weight: 600; line-height: 1.7; overflow-wrap: anywhere; }
-.answer { border-top: 1px solid var(--vp-c-divider); padding: 14px 20px; background: var(--vp-c-bg-alt); overflow-wrap: anywhere; }
-.prompt :deep(a), .answer :deep(a) { color: var(--vp-c-brand-1); text-decoration: underline; text-underline-offset: 3px; }
-.prompt :deep(a:focus-visible), .answer :deep(a:focus-visible) { outline: 3px solid var(--vp-c-brand-1); outline-offset: 3px; }
-.answer :deep(p) { margin: 10px 0 0; }
-:deep(code) { font-family: var(--vp-font-family-mono); font-size: .95em; border-radius: 4px; background: var(--vp-c-bg-soft); padding: 2px 5px; }
-.answer :deep(pre) { max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; }
-.controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 14px 20px; border-top: 1px solid var(--vp-c-divider); }
-.controls button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 60px; padding: 10px 6px; font-size: 24px; line-height: 1; }
+.question-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--flashcard-space-small); padding-top: var(--flashcard-space-section); border-top: 1px solid var(--vp-c-divider); }
+.question-controls button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 60px; padding: 10px 6px; font-size: 24px; line-height: 1; }
 .control-caption { font-size: 12px; line-height: 1.4; }
-.controls button:disabled { pointer-events: none; }
+.question-controls button:disabled { pointer-events: none; }
 button.primary { color: white; background: var(--vp-c-brand-1); border-color: var(--vp-c-brand-1); }
 button.primary:hover:not(:disabled) { background: var(--vp-c-brand-2); }
-.controls button, .controls button:hover:not(:disabled) { color: #234c3f; background: #fff; border-color: var(--vp-c-divider); }
-.controls button.rating-pressed:not(:disabled) { background: #DFE4E1; }
-.next-batch { width: 100%; margin-top: 10px; }
-.references { margin-top: 8px; font-size: 14px; }
-.references :deep(a) { color: var(--vp-c-brand-1); text-decoration: underline; }
-.references :deep(.unavailable) { color: var(--vp-c-text-2); }
-.empty { border: 1px solid var(--vp-c-divider); border-radius: 16px; padding: 20px; text-align: center; }
-.empty h2 { font-size: 23px; font-weight: 600; }
-.empty p { margin: 8px 0 12px; }
-.notice { padding: 12px; margin-top: 10px; background: var(--vp-c-bg-soft); border-left: 4px solid var(--vp-c-brand-1); }
-.history-actions { grid-column: 2; grid-row: 1; justify-self: end; display: grid; justify-items: end; gap: 4px; }
-button.learned-link, button.counts-link { padding: 0; border: 0; min-height: 28px; background: transparent; color: var(--vp-c-brand-1); text-decoration: underline; font-size: 12px; }
-.reset { max-width: 100%; min-height: 32px; display: inline-block; border: 1px solid var(--vp-c-brand-1); padding: 4px 8px; margin: 0; font-size: 12px; line-height: 1.5; text-align: right; color: white; background: var(--vp-c-brand-1); }
-.reset:hover:not(:disabled) { background: var(--vp-c-brand-2); }
-.history-modal { width: min(760px, calc(100vw - 28px)); max-height: calc(100dvh - 40px); margin: auto; padding: 20px; color: var(--vp-c-text-1); background: var(--vp-c-bg); border: 1px solid var(--vp-c-divider); border-radius: 14px; overflow: auto; overscroll-behavior: contain; }
-.history-modal::backdrop { background: rgb(0 0 0 / .4); }
-.modal-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; position: sticky; top: -20px; padding: 8px 0; background: var(--vp-c-bg); z-index: 1; }
+.question-controls button, .question-controls button:hover:not(:disabled) { color: #234c3f; background: #fff; border-color: var(--vp-c-divider); }
+.question-controls button.rating-pressed:not(:disabled) { background: #DFE4E1; }
+
+/* Set navigation, completion and status messages. */
+.set-navigation { margin-top: var(--flashcard-space-section); }
+.next-batch { width: 100%; min-height: 52px; padding: var(--flashcard-space-medium); }
+.empty { padding: var(--flashcard-space-medium); border: 1px solid var(--vp-c-divider); border-radius: var(--flashcard-radius); text-align: center; }
+.empty h2 { font-size: 22px; font-weight: 600; }
+.empty p { margin: var(--flashcard-space-small) 0 var(--flashcard-space-medium); }
+.notice { margin-top: var(--flashcard-space-small); padding: var(--flashcard-space-medium); border-left: 4px solid var(--vp-c-brand-1); background: var(--vp-c-bg-soft); }
+.review-note { padding: var(--flashcard-space-medium); border-radius: var(--flashcard-radius); background: var(--vp-c-brand-soft); }
+.finish-review { display: block; min-height: 44px; color: var(--vp-c-brand-1); text-decoration: underline; }
+
+/* Focused study keeps the same card and navigation. */
+.flashcard.card-only { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; }
+.flashcard.card-only .flashcard__body { padding: 0; border: 0; }
+:global(html.wiki-card-only .VPNav), :global(html.wiki-card-only .VPLocalNav), :global(html.wiki-card-only .VPFooter), :global(html.wiki-card-only .analytics-preferences), :global(html.wiki-card-only .analytics) { display: none; }
+:global(html.wiki-card-only .VPContent) { padding-top: 0; }
+
+/* Existing learned-list and explanation dialogs. */
+.history-modal { position: fixed; inset: calc(var(--vp-nav-height) + 16px) 0 auto; z-index: calc(var(--vp-z-index-nav) - 5); width: min(var(--wiki-header-width, 800px), calc(100% - var(--wiki-header-gap, 16px) - var(--wiki-header-gap, 16px))); max-height: calc(100dvh - var(--vp-nav-height) - 32px); margin: 0 auto; padding: 16px; color: var(--vp-c-text-1); background: var(--vp-c-bg); border: 1px solid var(--vp-c-divider); border-radius: 8px; overflow: auto; overscroll-behavior: contain; }
+.term-modal { z-index: calc(var(--vp-z-index-nav) - 4); }
+button.dialog-backdrop, button.dialog-backdrop:hover:not(:disabled) { position: fixed; inset: var(--vp-nav-height) 0 0; z-index: calc(var(--vp-z-index-nav) - 6); width: 100%; padding: 0; border: 0; border-radius: 0; background: #142c2459; cursor: default; touch-action: none; }
+.modal-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; position: sticky; top: -16px; padding: 8px 0; background: var(--vp-c-bg); z-index: 1; }
 .modal-heading h2 { margin: 0; font-size: 22px; font-weight: 600; }
 .remembered-card { border-top: 1px solid var(--vp-c-divider); margin-top: 16px; padding-top: 16px; overflow-wrap: anywhere; }
 .history-modal details { margin: 12px 0; }
@@ -471,13 +500,14 @@ button.learned-link, button.counts-link { padding: 0; border: 0; min-height: 28p
 .counts-table td { min-width: 40px; text-align: center; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 @media (max-width: 600px) {
+  .flashcard { padding: var(--flashcard-space-medium); }
   .keyboard-guide { display: none; }
   .touch-guide { display: inline; }
-  .flashcards { padding: 12px 14px 24px; }
-  header { margin: 10px 0; }
-  .summary { column-gap: 12px; padding: 10px 12px; }
-  .question, .answer, .controls { padding: 12px 14px; }
-  .card-display { padding: 6px 14px 0; }
-  .prompt { margin: 6px 0 10px; }
+}
+@media (max-width: 360px) {
+  .study-settings__fields { grid-template-columns: 1fr; }
+  .study-progress { grid-template-columns: 1fr; }
+  .study-progress__actions { justify-content: flex-start; }
+  .study-progress__mastery { text-align: left; }
 }
 </style>

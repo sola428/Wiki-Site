@@ -49,7 +49,7 @@ function mount(component = Component, initial = null, hash = '') {
   globalThis.__flashcardUiData = { page: Vue.ref({ relativePath: 'deck.md' }) }
   const renderer = Vue.createRenderer({
     createElement(tag) {
-      const node = { tag, children: [], props: {}, style: {}, addEventListener() {}, removeEventListener() {}, focus() {}, showModal() { this.open = true }, close() { this.open = false } }
+      const node = { tag, children: [], props: {}, style: {}, addEventListener() {}, removeEventListener() {}, focus() {}, show() { this.open = true; this.modal = false }, showModal() { this.open = true; this.modal = true }, close() { this.open = false } }
       Object.defineProperty(node, 'options', { get: () => node.children.filter(child => child.tag === 'option') })
       return node
     },
@@ -96,8 +96,8 @@ test('card-only mode hides surrounding UI, retains the card controls, and restor
     await Vue.nextTick()
     assert.equal(view.byClass('display-toggle'),undefined)
     assert(view.classes.has('wiki-card-only'))
-    for (const name of ['classification', 'summary', 'options', 'position']) assert.equal(view.byClass(name).style.display, 'none', name)
-    for (const name of ['question', 'controls']) assert.notEqual(view.byClass(name).style.display, 'none', name)
+    for (const name of ['study-settings', 'study-progress', 'position']) assert.equal(view.byClass(name).style.display, 'none', name)
+    for (const name of ['question', 'question-controls']) assert.notEqual(view.byClass(name).style.display, 'none', name)
     assert.equal(view.byClass('prompt').props.innerHTML, '問題1')
     view.listeners.get('click')({target:{closest:()=>({})}})
     view.listeners.get('click')({target:{closest:()=>null},composedPath:()=>[{matches:()=>true}]})
@@ -113,7 +113,7 @@ test('card-only mode hides surrounding UI, retains the card controls, and restor
     view.listeners.get('click')({target:{closest:()=>null}})
     await Vue.nextTick()
     assert(!view.classes.has('wiki-card-only'))
-    assert.notEqual(view.byClass('summary').style.display, 'none')
+    assert.notEqual(view.byClass('study-progress').style.display, 'none')
     assert.equal(view.byClass('prompt').props.innerHTML, '問題1')
     assert.equal(view.values.size, 0)
     view.byClass('display-toggle').props.onClick()
@@ -220,7 +220,7 @@ test('card-only grading remains usable and completion restores the full UI so th
     }
     assert(view.byClass('empty'))
     assert(!view.classes.has('wiki-card-only'))
-    assert.notEqual(view.byClass('summary').style.display, 'none')
+    assert.notEqual(view.byClass('study-progress').style.display, 'none')
     assert.equal(view.byClass('reset').props.disabled, false)
   } finally { view.dispose() }
 })
@@ -266,7 +266,7 @@ test('ArrowUp on the first question does not jump to the final question', async 
     await Vue.nextTick()
     view.press('ArrowUp')
     await Vue.nextTick()
-    assert.equal(view.byClass('question-number').text, '問題1/2')
+    assert.equal(view.byClass('question-number').text, '全2問中 1問目')
     assert.deepEqual(loadHistory(() => view.storage).history, {})
     view.press('ArrowRight')
     await Vue.nextTick()
@@ -274,7 +274,7 @@ test('ArrowUp on the first question does not jump to the final question', async 
     await Vue.nextTick()
     view.press('ArrowUp')
     await Vue.nextTick()
-    assert.equal(view.byClass('question-number').text, '問題1/2')
+    assert.equal(view.byClass('question-number').text, '全2問中 1問目')
     assert.deepEqual(loadHistory(() => view.storage).history, { 'HTML-001': false })
   } finally { view.dispose() }
 })
@@ -300,11 +300,11 @@ test('ArrowUp goes to the previous card, hides its answer and keeps editing keys
   } finally { view.dispose() }
 })
 
-test('reset stays short and its learned-list link follows it in the same action area', async () => {
+test('progress actions group the learned list, counts and reset', async () => {
   const view = mount()
   try {
     await Vue.nextTick()
-    const actions = view.byClass('history-actions')
+    const actions = view.byClass('study-progress__actions')
     assert.equal(view.byClass('reset').text, 'リセット')
     const link = view.byClass('learned-link')
     assert.equal(link.text, '覚えたリスト')
@@ -312,7 +312,8 @@ test('reset stays short and its learned-list link follows it in the same action 
     link.props.onClick()
     await Vue.nextTick()
     assert.equal(view.byClass('history-modal').open, true)
-    assert(actions.children.indexOf(view.byClass('reset')) < actions.children.indexOf(link))
+    assert(actions.children.indexOf(link) < actions.children.indexOf(view.byClass('counts-link')))
+    assert(actions.children.indexOf(view.byClass('counts-link')) < actions.children.indexOf(view.byClass('reset')))
   } finally { view.dispose() }
 })
 
@@ -345,27 +346,27 @@ test('unreadable history shows a notice on the learned page and preserves the st
   } finally { view.dispose() }
 })
 
-test('question numbers retain original positions while the denominator excludes known cards and restores history', async () => {
+test('question numbers keep the original total and position across grading and restored history', async () => {
   const view = mount()
   try {
     await Vue.nextTick()
-    assert.equal(view.byClass('question-number').text, '問題1/2')
+    assert.equal(view.byClass('question-number').text, '全2問中 1問目')
     view.press('ArrowRight')
     await Vue.nextTick()
-    assert.equal(view.byClass('question-number').text, '問題2/2')
+    assert.equal(view.byClass('question-number').text, '全2問中 2問目')
     view.press('ArrowUp')
     await Vue.nextTick()
     view.press(' ')
     await Vue.nextTick()
-    assert.equal(view.byClass('question-number').text, '問題2/1')
+    assert.equal(view.byClass('question-number').text, '全2問中 2問目')
     assert.equal(view.press('Enter').defaultPrevented, false)
     await Vue.nextTick()
-    assert.equal(view.byClass('question-number').text, '問題2/1')
+    assert.equal(view.byClass('question-number').text, '全2問中 2問目')
   } finally { view.dispose() }
   const restored = mount(Component, JSON.stringify({ version: 1, cards: { 'HTML-001': true } }))
   try {
     await Vue.nextTick()
-    assert.equal(restored.byClass('question-number').text, '問題2/1')
+    assert.equal(restored.byClass('question-number').text, '全2問中 2問目')
   } finally { restored.dispose() }
 })
 
@@ -373,7 +374,7 @@ test('controls stay Back, Known, Next even with a saved former order', async () 
   const view = mount()
   try {
     await Vue.nextTick()
-    const controls = () => view.byClass('controls').children.filter(node => node.tag === 'button')
+    const controls = () => view.byClass('question-controls').children.filter(node => node.tag === 'button')
     assert.deepEqual(controls().map(node => node.props['aria-label']), ['前の問題へ戻る', '覚えた', 'まだ覚えていないので次へ'])
     assert.equal(controls()[0].props.disabled, true)
     view.values.set('sw428.wiki.flashcards.controls-order.v2', 'reveal-known-unknown')
@@ -397,16 +398,16 @@ test('controls stay Back, Known, Next even with a saved former order', async () 
   } finally { view.dispose() }
 })
 
-test('back restores a learned question, updates its denominator, saves the redo and works after completion', async () => {
+test('back restores a learned question, preserves its position, saves the redo and works after completion', async () => {
   const view = mount()
   try {
     await Vue.nextTick()
     view.press(' ')
     await Vue.nextTick()
-    assert.equal(view.byClass('question-number').text, '問題2/1')
+    assert.equal(view.byClass('question-number').text, '全2問中 2問目')
     assert(view.press('ArrowUp').defaultPrevented)
     await Vue.nextTick()
-    assert.equal(view.byClass('question-number').text, '問題1/2')
+    assert.equal(view.byClass('question-number').text, '全2問中 1問目')
     assert.equal(loadHistory(() => view.storage).history['HTML-001'], false)
     assert.equal(view.byClass('answer'), undefined)
     view.press(' ')
@@ -416,7 +417,7 @@ test('back restores a learned question, updates its denominator, saves the redo 
     assert(view.byClass('empty'))
     assert(view.press('ArrowUp').defaultPrevented)
     await Vue.nextTick()
-    assert.equal(view.byClass('question-number').text, '問題2/1')
+    assert.equal(view.byClass('question-number').text, '全2問中 2問目')
     assert.equal(loadHistory(() => view.storage).history['HTML-001'], true)
     assert.equal(loadHistory(() => view.storage).history['HTML-002'], false)
   } finally { view.dispose() }
@@ -530,7 +531,7 @@ test('start-question selector changes the displayed original number without writ
     await Vue.nextTick()
     assert.equal(selector().props.value, 11)
     assert.equal(view.byClass('prompt').props.innerHTML, '問題11')
-    assert.equal(view.byClass('question-number').text, '問題11/21')
+    assert.equal(view.byClass('question-number').text, '全21問中 11問目')
     assert.equal(view.values.size, 0)
     view.press('ArrowUp')
     await Vue.nextTick()
@@ -670,7 +671,7 @@ test('term links open a modal without navigating, grading or flipping, and closi
     globalThis.fetch = (_url,options) => { signal = options.signal; return new Promise(()=>{}) }
     const link = {href:'https://example.com/terms.html#itp-003',textContent:'パレート図',hasAttribute:()=>false}
     const event = {defaultPrevented:false,button:0,target:{closest:()=>link},preventDefault(){this.defaultPrevented=true}}
-    const promise = view.byClass('flashcards').props.onClick(event)
+    const promise = view.byClass('flashcard').props.onClick(event)
     await Vue.nextTick()
     assert.equal(event.defaultPrevented,true)
     assert.equal(view.byClass('term-modal').open,true)
@@ -694,9 +695,9 @@ test('failed term loads keep an article fallback and modified clicks retain nati
     const link={href:'https://example.com/terms.html#itp-003',textContent:'パレート図',hasAttribute:()=>false}
     let prevented=false
     const event={button:0,target:{closest:()=>link},preventDefault(){prevented=true}}
-    await view.byClass('flashcards').props.onClick({...event,ctrlKey:true})
+    await view.byClass('flashcard').props.onClick({...event,ctrlKey:true})
     assert.equal(prevented,false)
-    await view.byClass('flashcards').props.onClick(event)
+    await view.byClass('flashcard').props.onClick(event)
     await Vue.nextTick()
     assert(prevented)
     const fallback=find(view.byClass('term-modal'),n=>n.tag==='a')
@@ -733,10 +734,10 @@ test('tapping a question opens the answer directly below and does not grade it',
     question.props.onClick()
     await Vue.nextTick()
     assert.equal(question.props['aria-expanded'], true)
-    const answer = view.byClass('answer'), card = view.byClass('card')
+    const answer = view.byClass('answer'), card = view.byClass('question-card')
     assert.equal(answer.parent, card)
     assert(card.children.indexOf(answer) > card.children.indexOf(question))
-    assert(card.children.indexOf(answer) < card.children.indexOf(view.byClass('controls')))
+    assert(card.children.indexOf(answer) < card.children.indexOf(view.byClass('question-controls')))
     assert.equal(view.byClass('question-hint'), undefined)
     assert.deepEqual(loadHistory(() => view.storage).history, {})
     question.props.onClick()
@@ -783,7 +784,7 @@ test('internal practice and chunk metadata remain hidden while all cards are ava
   const view = mount(ClassifiedComponent)
   try {
     await Vue.nextTick()
-    assert.equal(view.byClass('classification').children.filter(node => node.tag === 'label').length, 2)
+    assert.equal(view.byClass('study-settings__fields').children.filter(node => node.tag === 'label').length, 5)
     for (const name of ['practice-select','practice-label','chunk','dependencies']) assert.equal(view.byClass(name), undefined)
     for (const prompt of ['問題1','問題2','問題3']) {
       assert.equal(view.byClass('prompt').props.innerHTML, prompt)
@@ -801,8 +802,8 @@ test('article card fragments open known cards read-only and return to the unchan
     await Vue.nextTick()
     assert.equal(view.byClass('prompt').props.innerHTML,'問題1')
     assert(view.byClass('review-note'))
-    assert.equal(view.byClass('controls'),undefined)
-    assert.equal(view.byClass('summary').style.display,'none')
+    assert.equal(view.byClass('question-controls'),undefined)
+    assert.equal(view.byClass('study-progress').style.display,'none')
     for (const key of [' ','ArrowRight','ArrowLeft']) assert.equal(view.press(key).defaultPrevented,false)
     assert(view.press('ArrowDown').defaultPrevented)
     await Vue.nextTick()
@@ -889,4 +890,27 @@ test('every deck offers the same purposes and switches between web, apps and exa
       assert(view.byClass('remembered-card'))
     } finally { view.dispose() }
   }
+})
+
+
+test('learned and count panels stay below common navigation without making the entire page modal', async () => {
+  const view=mount()
+  try {
+    await Vue.nextTick()
+    for (const action of ['learned-link','counts-link']) {
+      view.byClass(action).props.onClick()
+      await Vue.nextTick()
+      assert.equal(view.byClass('history-modal').open,true)
+      assert.equal(view.byClass('history-modal').modal,false)
+      assert.equal(view.byClass('flashcard__body').props.inert,true)
+      assert(view.byClass('dialog-backdrop'))
+      assert.equal(view.press('ArrowRight').defaultPrevented,false)
+      assert(view.press('Escape').defaultPrevented)
+      await Vue.nextTick()
+      assert.equal(view.byClass('history-modal').open,false)
+      assert.equal(view.byClass('flashcard__body').props.inert,false)
+      assert.equal(view.byClass('dialog-backdrop'),undefined)
+    }
+    assert.equal(view.values.size,0)
+  } finally {view.dispose()}
 })
