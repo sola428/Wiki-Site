@@ -118,6 +118,13 @@ function toggleCardOnly() {
   swipe.cancel()
   nextTick(() => window.scrollTo({ top: 0 }))
 }
+function restoreSurroundings(event) {
+  const insideCard = event.target?.closest?.('.swipe-area, dialog')
+    || event.composedPath?.().some(element => element?.matches?.('.swipe-area, dialog'))
+  if (!cardOnly.value || event.defaultPrevented || insideCard) return
+  toggleCardOnly()
+  focusQuestion()
+}
 watch(cardOnly, value => document.documentElement.classList.toggle('wiki-card-only', value), { flush: 'sync' })
 watch([() => study.current, notice, settingsNotice], ([card, warning, settingsWarning]) => {
   if (!card || warning || settingsWarning) cardOnly.value = false
@@ -188,6 +195,7 @@ function reset() {
 }
 function keyboard(event) {
   if (modal.value || term.value || event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !ready.value || (!activeCard.value && !(['ArrowUp', 'ArrowLeft'].includes(event.key) && study.canGoBack))) return
+  if (event.key === 'Escape' && cardOnly.value) { event.preventDefault(); toggleCardOnly(); focusQuestion(); return }
   const control = event.target?.closest?.('a, button, input, select, textarea, [contenteditable], [role="textbox"]')
   if (event.target?.isContentEditable || (control && !control.matches('.question, .controls button'))) return
   if (reviewCard.value && event.key !== 'ArrowDown') return
@@ -204,13 +212,14 @@ function storageChanged(event) {
   if (event.key === settingsKey || event.key === null) restoreSettings()
   if (event.key === storageKey || event.key === null) restore()
 }
-onMounted(() => { phonetic.value = loadPhonetic(() => window.localStorage); restoreSettings(); restore(); restoreCounts(); ready.value = true; openLinkedCard(); window.addEventListener('hashchange', openLinkedCard); window.addEventListener('popstate', openLinkedCard); window.addEventListener('storage', storageChanged); window.addEventListener('keydown', keyboard); window.addEventListener('keyup', releaseRatingKey); window.addEventListener('pointerup', clearRatingPress); window.addEventListener('pointercancel', clearRatingPress); window.addEventListener('blur', clearRatingPress) })
+onMounted(() => { phonetic.value = loadPhonetic(() => window.localStorage); restoreSettings(); restore(); restoreCounts(); ready.value = true; openLinkedCard(); window.addEventListener('hashchange', openLinkedCard); window.addEventListener('popstate', openLinkedCard); window.addEventListener('storage', storageChanged); window.addEventListener('keydown', keyboard); window.addEventListener('click', restoreSurroundings); window.addEventListener('keyup', releaseRatingKey); window.addEventListener('pointerup', clearRatingPress); window.addEventListener('pointercancel', clearRatingPress); window.addEventListener('blur', clearRatingPress) })
 onUnmounted(() => {
   termRequest?.abort()
   window.removeEventListener('hashchange', openLinkedCard)
   window.removeEventListener('popstate', openLinkedCard)
   window.removeEventListener('storage', storageChanged)
   window.removeEventListener('keydown', keyboard)
+  window.removeEventListener('click', restoreSurroundings)
   window.removeEventListener('keyup', releaseRatingKey)
   window.removeEventListener('pointerup', clearRatingPress)
   window.removeEventListener('pointercancel', clearRatingPress)
@@ -278,14 +287,12 @@ onUnmounted(() => {
       </label>
       <label><input type="checkbox" :checked="study.shuffled" @change="study.setRandom($event.target.checked)">ランダム順</label>
     </fieldset>
-    <p v-show="!cardOnly" class="practice-note">{{ selection.practice === 'predict' ? '条件から結果と理由を考えます。即答の速さは求めません。' : selection.practice === 'recall' ? '制作で繰り返し使う知識を、素早く取り出すための練習です。' : '即答する知識と、条件から挙動を予測する知識を選んで練習できます。' }}</p>
     <p v-if="reviewNotice" class="notice" role="status">{{ reviewNotice }}</p>
     <p v-if="reviewCard" class="review-note" role="status">{{ reviewCard.id }}を確認しています。学習履歴は変更しません。<button type="button" class="finish-review" @click="finishReview">通常の学習へ戻る</button></p>
-    <p v-show="!cardOnly && !reviewCard" class="study-note">覚えた問題は出題しません。未習得の問題は繰り返し出題します。覚えきる前でも、次のセットへ進めます。</p>
     <p v-show="!cardOnly" v-if="settingsNotice" class="notice" role="status">{{ settingsNotice }}</p>
     <p v-if="!ready" class="loading" role="status">学習履歴を読み込んでいます。</p>
     <template v-else-if="activeCard">
-      <div v-show="!cardOnly && !reviewCard" class="position"><span>選択範囲の残り {{ study.remainingCount }} 問</span><span class="key-guide">← 戻る / ↓ 答え / スペースで〇 / → 次へ</span></div>
+      <div v-show="!cardOnly && !reviewCard" class="position"><span class="key-guide"><span class="keyboard-guide">← 戻る / ↓ またはクリックで答え / スペースで〇 / → 次へ</span><span class="touch-guide">タップで答えを開閉 / 〇で覚えた / 左スワイプで次へ・右スワイプで戻る</span></span></div>
       <p v-if="activeCard.practice" class="practice-label">{{ practiceTypes[activeCard.practice] }}</p>
       <p v-if="activeCard.level != null" class="chunk">チャンクレベル {{ activeCard.level }}</p>
       <div v-show="!cardOnly" class="card-preferences">
@@ -297,16 +304,15 @@ onUnmounted(() => {
         <div class="card">
           <div class="card-display">
             <span class="eyebrow question-number">{{ reviewCard ? '確認 ' + reviewCard.id : '問題' + questionNumber + '/' + study.remainingCount }}</span>
-            <button type="button" class="display-toggle" :aria-pressed="cardOnly" :aria-label="cardOnly ? '周囲を表示' : '周囲を隠す'" :title="cardOnly ? '周囲を表示' : '周囲を隠す'" @click="toggleCardOnly">
-              <span class="display-icon" aria-hidden="true">{{ cardOnly ? 'ー' : '□' }}</span>
+            <button v-if="!cardOnly" type="button" class="display-toggle" :aria-pressed="cardOnly" aria-label="周囲を隠す" title="周囲を隠す" @click="toggleCardOnly">
+              <span class="display-icon" aria-hidden="true">□</span>
             </button>
           </div>
           <div ref="question" class="question" role="group" aria-label="問題。押すと下に答えを表示" :aria-expanded="study.revealed" aria-controls="flashcard-answer" tabindex="0"
             @click="flipQuestion" @keydown.enter.self.prevent="flipQuestion">
             <span class="prompt" v-html="activeCard.questionHtml" />
-            <span class="question-hint">{{ study.revealed ? '押すと答えを閉じる' : '問題を押すと下に答えが開きます' }}</span>
           </div>
-          <div v-if="study.revealed" id="flashcard-answer" class="answer" :class="{ 'hide-phonetic': !phonetic }" aria-live="polite">
+          <div v-if="study.revealed" id="flashcard-answer" class="answer" :class="{ 'hide-phonetic': !phonetic }" aria-live="polite" @click="flipQuestion">
             <p class="eyebrow">答え</p><div v-html="activeCard.answerHtml" />
           </div>
           <div v-if="!reviewCard" class="controls">
@@ -324,7 +330,6 @@ onUnmounted(() => {
         <p v-if="study.revealed && activeCard.dependsOn?.length" class="dependencies">形成に利用する下位チャンク：{{ activeCard.dependsOn.join('、') }}</p>
         <div v-if="study.revealed && activeCard.referenceHtml" class="references" v-html="activeCard.referenceHtml" />
       </div>
-      <p v-show="!cardOnly" class="swipe-hint">左スワイプで次へ・右スワイプで前へ</p>
       <button v-show="!cardOnly" v-if="!reviewCard && study.hasMore" type="button" class="next-batch" @click="startNextBatch">次のセットへ</button>
     </template>
     <div v-else class="empty" role="status" @pointerdown.passive="beginSwipe" @pointerup="endSwipe" @pointercancel="swipe.cancel()" @click.capture="blockSwipeClick">
@@ -412,14 +417,12 @@ progress::-moz-progress-bar { background: var(--vp-c-brand-1); }
 input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--vp-c-brand-1); }
 .options select { min-height: 44px; border: 1px solid var(--vp-c-divider); border-radius: 8px; padding: 8px; color: var(--vp-c-text-1); background: var(--vp-c-bg); font: inherit; }
 .card-anchors { height: 0; overflow: hidden; }
-.practice-note, .practice-label { color: var(--vp-c-text-2); font-size: 14px; margin: 8px 0; }
+.practice-label { color: var(--vp-c-text-2); font-size: 14px; margin: 8px 0; }
 .review-note { padding: 12px; background: var(--vp-c-brand-soft); border-radius: 8px; }
 .finish-review { display: block; min-height: 44px; color: var(--vp-c-brand-1); text-decoration: underline; }
-.study-note, .swipe-hint { color: var(--vp-c-text-2); font-size: 14px; margin: 8px 0; }
-.swipe-hint { text-align: center; }
-@media (hover: hover) and (pointer: fine) { .swipe-hint { display: none; } }
-.position { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; color: var(--vp-c-text-2); font-size: 14px; margin-bottom: 6px; }
+.position { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; color: var(--vp-c-text-2); font-size: 14px; margin-bottom: 6px; }
 .key-guide { font-size: 12px; }
+.touch-guide { display: none; }
 .chunk, .dependencies { margin: 6px 0; font-size: 14px; color: var(--vp-c-text-2); overflow-wrap: anywhere; }
 .answer :deep(img) { display: block; max-width: 100%; height: auto; margin: 10px 0; }
 .card-display { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 20px 0; }
@@ -451,7 +454,6 @@ button:focus-visible, .question:focus-visible, a:focus-visible, input:focus-visi
 .controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 14px 20px; border-top: 1px solid var(--vp-c-divider); }
 .controls button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 60px; padding: 10px 6px; font-size: 24px; line-height: 1; }
 .control-caption { font-size: 12px; line-height: 1.4; }
-.question-hint { display: block; color: var(--vp-c-text-2); font-size: 12px; line-height: 1.6; font-weight: 400; }
 .controls button:disabled { pointer-events: none; }
 button.primary { color: white; background: var(--vp-c-brand-1); border-color: var(--vp-c-brand-1); }
 button.primary:hover:not(:disabled) { background: var(--vp-c-brand-2); }
@@ -493,6 +495,8 @@ button.learned-link, button.counts-link { padding: 0; border: 0; min-height: 28p
 .counts-table td { min-width: 40px; text-align: center; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 @media (max-width: 600px) {
+  .keyboard-guide { display: none; }
+  .touch-guide { display: inline; }
   .flashcards { padding: 12px 14px 24px; }
   header { margin: 10px 0; }
   .summary { column-gap: 12px; padding: 10px 12px; }

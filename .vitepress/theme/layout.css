@@ -2,6 +2,7 @@
   --wiki-page-width: 1280px;
   --vp-sidebar-width: 320px;
 }
+.wiki-shell .Layout .VPNav { position: fixed; }
 .wiki-shell .Layout .VPNav .VPNavBar {
   --vp-nav-bg-color: #edf5ef;
   border-bottom: 0;
@@ -114,6 +115,7 @@
   .wiki-sidebar-unpinned .VPNavBar.has-sidebar .content { padding-left: 0; padding-right: 0; }
 }
 @media (max-width: 959px) {
+  .wiki-shell .VPContent { padding-top: var(--vp-nav-height); }
   .wiki-shell .Layout .VPNavBar.has-sidebar .container { column-gap: 10px; }
   .current-article { gap: 8px; padding: 8px 10px; font-size: 12px; }
   .current-article-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
@@ -125,8 +127,8 @@
   .Layout .VPDoc .container { margin-inline: auto; }
   .Layout .VPSidebar {
     top: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px));
-    left: 0;
-    width: min(340px, calc(100vw - 40px));
+    left: var(--wiki-header-start);
+    width: min(340px, calc(100vw - var(--wiki-header-start) - var(--wiki-header-start)));
     background: color-mix(in srgb, var(--vp-c-bg-alt) 88%, transparent);
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
@@ -155,11 +157,12 @@
   .vp-doc h1 { font-size: 24px; }
 }
 /* Keep the flashcard navigation aligned with its existing content. */
-.Layout.wiki-flashcards .VPNavBar .wrapper { padding: 0 24px; }
-.Layout.wiki-flashcards .VPNavBar .container { max-width: 832px; }
+.wiki-flashcards .Layout .VPNavBar { width: calc(100% - 48px); max-width: 832px; margin-inline: auto; }
+.wiki-flashcards .Layout .VPNavBar .wrapper { padding: 0; }
+.wiki-flashcards .Layout .VPNavBar .container { max-width: 832px; }
 .Layout.wiki-flashcards .analytics-preferences { width: 100%; max-width: 880px; margin: 0 auto; padding: 12px 24px 24px; }
 @media (max-width: 600px) {
-  .Layout.wiki-flashcards .VPNavBar .wrapper { padding: 0 14px; }
+  .wiki-flashcards .Layout .VPNavBar { width: calc(100% - 28px); }
   .Layout.wiki-flashcards .analytics-preferences { padding-inline: 14px; }
 }
 .wiki-card-only .wiki-sidebar-trigger { display: none; }
