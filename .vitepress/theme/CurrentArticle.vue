@@ -1,7 +1,7 @@
 <script setup>
 import { computed, inject } from 'vue'
 import { useData } from 'vitepress'
-import { displayTitle } from '../display-titles.mjs'
+import { chapterIn, displayTitle } from '../display-titles.mjs'
 import { articleKey, isCheckableArticle, understandingKey } from './article-understanding.mjs'
 
 defineProps({ parents: { type: Array, default: () => [] } })
@@ -12,10 +12,10 @@ const checkable = computed(() => isCheckableArticle(page.value.relativePath))
 const title = computed(() => displayTitle(page.value.title || frontmatter.value.title || ''))
 const position = computed(() => {
   const parts = (page.value.relativePath || '').split('/')
-  const chapter = /^(\d+)_/.exec(parts.slice(2, -1).find(part => /^\d+_/.test(part)) || '')
+  const chapter = chapterIn(parts.slice(0, -1))
   const section = /^(\d+)_/.exec(parts.at(-1) || '')
-  return chapter && section && Number(chapter[1]) > 0 && Number(section[1]) > 0
-    ? Number(chapter[1]) + '章' + Number(section[1]) + '節'
+  return chapter && section && Number(section[1]) > 0
+    ? chapter.number + '章' + Number(section[1]) + '節'
     : ''
 })
 const headerTitle = computed(() => [position.value, title.value].filter(Boolean).join(' '))

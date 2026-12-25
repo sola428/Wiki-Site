@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import MarkdownIt from 'markdown-it'
-import { displayTitle, displayTitles } from '../.vitepress/display-titles.mjs'
+import { chapterIn, displayTitle, displayTitles, sidebarFolder } from '../.vitepress/display-titles.mjs'
 import { animationInfo } from '../.vitepress/animation-info.mjs'
 import { animatedImages } from '../.vitepress/animated-images.mjs'
 import { createAnimationClock } from '../.vitepress/theme/animation-clock.mjs'
@@ -12,6 +12,24 @@ const FIXTURES = path.join(ROOT, 'tests/fixtures')
 const fixtureManifest = { files: Object.fromEntries([
   '02_09_02_列を2本にする.svg', '01_05_07_上下の負のmargin_上下指定.svg'
 ].map(name => ['06_画像/02_img/html-css/' + name, {}])) }
+
+test('navigation preserves the original category names and keeps subject numbers out of the menu', () => {
+  for (const [name, text] of [['01_導入', '導入'], ['02_基礎', '基礎'], ['03_詳細', '詳細'], ['04_参照', '辞書'], ['08_暗記', '暗記']]) {
+    assert.deepEqual(sidebarFolder([name]), { text })
+  }
+  assert.deepEqual(sidebarFolder(['02_基礎', '12_Figma']), { text: 'Figma' })
+})
+
+test('sidebar and article use the same source chapter, including gaps and nested topics', () => {
+  const folders = ['01_導入', '01_HTML・CSS']
+  for (const number of [5, 8, 9, 11]) {
+    const path = [...folders, String(number).padStart(2, '0') + '_レイアウト']
+    assert.deepEqual(sidebarFolder(path), { text: 'レイアウト', chapterNumber: number })
+    assert.equal(chapterIn([...path, 'Grid']).number, number)
+    assert.deepEqual(sidebarFolder([...path, 'Grid']), { text: 'Grid' })
+  }
+  assert.deepEqual(sidebarFolder([...folders, '00_概要']), { text: '概要' })
+})
 
 test('remove article prefixes without losing meaningful numbers or changing anchors', () => {
   for (const title of ['01_題名', '04\\_題名', '⑦ 題名', '㊿ 題名', '01. 題名']) assert.equal(displayTitle(title), '題名')

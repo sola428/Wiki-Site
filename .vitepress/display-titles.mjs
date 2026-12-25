@@ -2,6 +2,21 @@
 export function displayTitle(value) {
   return value.replace(/^(?:[0-9０-９]+(?:\\?_+|[.．、:：)）]\s*|\s+)|[①-⑳㉑-㉟㊱-㊿⑴-⒇❶-❿]\s*)+/, '').trim()
 }
+// The first two levels are the category and subject, even when numbered.
+export function chapterIn(folders) {
+  const index = folders.findIndex((name, i) => i >= 2 && /^\d+_/.test(name))
+  if (index < 0) return
+  const number = Number.parseInt(folders[index], 10)
+  if (number > 0) return { index, number }
+}
+
+export function sidebarFolder(folders) {
+  const name = folders.at(-1)
+  const text = folders.length === 1 && name === '04_参照' ? '辞書' : displayTitle(name)
+  const chapter = chapterIn(folders)
+  return chapter?.index === folders.length - 1 ? { text, chapterNumber: chapter.number } : { text }
+}
+
 export function displayTitles(md) {
   // Heading IDs are assigned before rendering. Only alter visible H1 tokens.
   const render = md.renderer.rules.heading_open || ((tokens, i, options, env, self) => self.renderToken(tokens, i, options))

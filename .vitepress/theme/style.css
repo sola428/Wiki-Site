@@ -68,7 +68,17 @@
   overflow-wrap: anywhere;
 }
 .chapter-sidebar summary::-webkit-details-marker { display: none; }
-.chapter-sidebar summary svg { flex: none; color: var(--vp-c-text-2); }
+.chapter-sidebar summary svg { flex: none; margin-left: auto; color: var(--vp-c-text-2); }
+.chapter-number {
+  flex: none;
+  min-width: 3em;
+  white-space: nowrap;
+  font-size: .86rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  color: var(--vp-c-text-2);
+}
+.chapter[open] > summary .chapter-number { color: var(--vp-c-brand-1); }
 .chapter-sidebar details[open] > summary { font-weight: 700; }
 .chapter-sidebar details[open] > summary svg { transform: rotate(180deg); }
 .chapter-sidebar details + details { margin-top: .16rem; }

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import manifest from '../sync-manifest.json'
 import { publicLinks } from './public-links.mjs'
 import { slugify } from './slugify.mjs'
-import { displayTitle, displayTitles } from './display-titles.mjs'
+import { displayTitle, displayTitles, sidebarFolder } from './display-titles.mjs'
 import { animatedImages } from './animated-images.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -26,16 +26,14 @@ function makeSidebar() {
     for (const part of parts.slice(0, -1)) node = node[part] ||= {}
     node[parts.at(-1)] = rel
   }
-  const sectionTitles = {
-    '01_導入': '初級',
-    '02_基礎': '中級',
-    '03_詳細': '上級',
-    '04_参照': '辞書'
-  }
-  const visit = (node, topLevel = false) => Object.entries(node).map(([name, value]) => typeof value === 'string'
-    ? { text: pageTitle(value), link: '/' + value.replace(/\.md$/, '.html') }
-    : { text: (topLevel && sectionTitles[name]) || displayTitle(name), collapsed: true, items: [...visit(value), ...(name === '08_暗記' ? examEntries(Object.keys(manifest.files)) : [])] })
-  return [{ text: 'ホーム', link: '/' }, ...visit(tree, true)]
+  const visit = (node, parents = []) => Object.entries(node).map(([name, value]) => {
+    if (typeof value === 'string') return { text: pageTitle(value), link: '/' + value.replace(/\.md$/, '.html') }
+    const folders = [...parents, name]
+    const items = visit(value, folders)
+    if (name === '08_暗記') items.push(...examEntries(Object.keys(manifest.files)))
+    return { ...sidebarFolder(folders), collapsed: true, items }
+  })
+  return [{ text: 'ホーム', link: '/' }, ...visit(tree)]
 }
 const sidebar = makeSidebar()
 const flattenLinks = items => items.flatMap(item => item.link ? [item.link] : flattenLinks(item.items || []))
