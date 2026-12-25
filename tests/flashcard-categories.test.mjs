@@ -34,7 +34,7 @@ test('empty and duplicate classification or card-purpose metadata is rejected', 
 })
 
 test('one card is reused across purposes while JavaScript and jQuery syntax remain separate', () => {
-  assert.deepEqual(listPurposes(docs), ['Web制作', 'アプリ開発'])
+  assert.deepEqual(listPurposes(docs), ['Web制作', 'アプリ開発', '資格勉強'])
   assert.deepEqual(listTechnologies(docs, 'Web制作'), ['HTML', 'JavaScript', 'jQuery'])
   assert.deepEqual(listTechnologies(docs, 'アプリ開発'), ['JavaScript', 'TypeScript'])
   const web = selectCards(docs, { purpose: 'Web制作', technology: 'JavaScript' })
@@ -59,7 +59,7 @@ test('legacy routes choose their technology and empty purposes or technologies r
   assert.deepEqual(defaultSelection(docs, '08_暗記/02_HTML.md'), { purpose: 'Web制作', technology: 'HTML', level: 'all' })
   assert.deepEqual(selectCards(docs, defaultSelection(docs, '08_暗記/02_HTML.md')), [])
   assert.deepEqual(listLevels(docs, 'Web制作', 'HTML'), [])
-  assert.deepEqual(listPurposes([docs[0]]), ['Web制作', 'アプリ開発'])
+  assert.deepEqual(listPurposes([docs[0]]), ['Web制作', 'アプリ開発', '資格勉強'])
   assert.deepEqual(listTechnologies([docs[0]], 'アプリ開発'), [])
   assert.deepEqual(selectCards([docs[0]], { purpose: 'アプリ開発', technology: '' }), [])
 })
@@ -123,4 +123,22 @@ test('practice filters retain unclassified cards, intersect levels and preserve 
   assert.deepEqual(study.history, {'CSS-002':true,'CSS-003':false})
   study.setCards(selectCards(items,{...base,practice:'predict'}))
   assert.equal(study.knownCount,1)
+})
+
+
+test('qualification study unifies legacy purpose labels without changing cards or IDs', () => {
+  const items = [
+    deck('08_暗記/資格試験/01_ITパスポート.md', 'ITパスポート', card('ITP-001'), '資格試験'),
+    deck('08_暗記/資格試験/02_基本情報.md', '基本情報', '', '資格勉強'),
+    deck('08_暗記/mixed.md', '共通知識', card('COMMON-001', '\n### 用途\n資格試験,資格勉強\n'), '資格試験,資格勉強')
+  ]
+  assert.deepEqual(listPurposes(items), ['Web制作', 'アプリ開発', '資格勉強'])
+  assert.deepEqual(listPurposes(items, false), ['資格勉強'])
+  for (const purpose of ['資格試験', '資格勉強']) {
+    assert.deepEqual(listTechnologies(items, purpose), ['ITパスポート', '基本情報', '共通知識'])
+    assert.equal(selectCards(items, {purpose, technology:'ITパスポート'})[0], items[0].cards[0])
+    assert.equal(selectCards(items, {purpose, technology:'共通知識'})[0], items[2].cards[0])
+  }
+  assert.equal(defaultSelection(items, items[0].path).purpose, '資格勉強')
+  assert.deepEqual(items[0].cards[0].purposes, ['資格試験'])
 })

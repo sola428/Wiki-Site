@@ -39,8 +39,8 @@ test('web and different exams keep their classification, questions and learned l
   assert.deepEqual(regular.map(d => d.path), [web])
   assert.deepEqual(exams.map(d => d.path), [it])
   assert.deepEqual(scopeDecks(decks, other).map(d => d.path), [other])
-  assert.deepEqual(listPurposes(regular), ['Web制作', 'アプリ開発'])
-  assert.deepEqual(listPurposes(exams, false), ['資格試験'])
+  assert.deepEqual(listPurposes(regular), ['Web制作', 'アプリ開発', '資格勉強'])
+  assert.deepEqual(listPurposes(exams, false), ['資格勉強'])
   assert.deepEqual(selectCards(exams, defaultSelection(exams, it)).map(c => c.id), ['ITP-001'])
   const history = { 'JS-001': true, 'ITP-001': true, 'FE-001': true }
   assert.deepEqual(learnedCards(regular, history).map(c => c.id), ['JS-001'])
@@ -50,5 +50,5 @@ test('web and different exams keep their classification, questions and learned l
 test('empty exam remains selectable without adding sample questions', () => {
   const decks = buildDecks([{ path: it, source: '# ITパスポート単語帳\n\n用途：資格試験\n技術分野：ITパスポート\n' }], { files: { [it]: 'hash' } })
   assert.equal(decks[0].cards.length, 0)
-  assert.deepEqual(defaultSelection(decks, it), { purpose: '資格試験', technology: 'ITパスポート', level: 'all' })
+  assert.deepEqual(defaultSelection(decks, it), { purpose: '資格勉強', technology: 'ITパスポート', level: 'all' })
 })

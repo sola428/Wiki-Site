@@ -73,7 +73,7 @@ export default defineConfig({
   transformPageData(page) {
     if (isDeckPath(page.relativePath)) {
       page.frontmatter.layout = 'flashcards'
-      page.frontmatter.sidebar = false
+      page.frontmatter.sidebar = true
       page.frontmatter.outline = false
     }
     // The first article does not need a separate Previous: Home card.

@@ -2,8 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useData, withBase } from 'vitepress'
 import { data as decks } from '../flashcards.data.js'
-import { isExamPath, scopeDecks } from '../exam-paths.mjs'
-import { defaultSelection, listPurposes, listTechnologies, listLevels, selectCards, practiceTypes, cardId } from './flashcard-categories.mjs'
+import { defaultSelection, listPurposes, listTechnologies, selectCards, cardId } from './flashcard-categories.mjs'
 import { createStudy, loadHistory, saveHistory, storageKey } from './flashcard-state.mjs'
 import { startQuestionOptions, batchSizeOptions, loadSettings, saveSettings, settingsKey, phoneticKey, loadPhonetic, savePhonetic } from './flashcard-settings.mjs'
 import { learnedCards } from './flashcard-learned.mjs'
@@ -12,13 +11,12 @@ import { explanationURL, extractExplanation } from './flashcard-explanations.mjs
 import { blocksSwipe, createSwipe } from './flashcard-swipe.mjs'
 
 const { page } = useData()
-const scopedDecks = computed(() => scopeDecks(decks, page.value.relativePath))
 const deck = computed(() => decks.find(item => item.path === page.value.relativePath))
-const selection = reactive({ ...defaultSelection(scopedDecks.value, page.value.relativePath), practice: 'all' })
-const purposes = computed(() => listPurposes(scopedDecks.value, !isExamPath(page.value.relativePath)))
-const technologies = computed(() => listTechnologies(scopedDecks.value, selection.purpose))
-const levels = computed(() => listLevels(scopedDecks.value, selection.purpose, selection.technology))
-const selectedCards = computed(() => selectCards(scopedDecks.value, selection))
+const selection = reactive({ ...defaultSelection(decks, page.value.relativePath), practice: 'all' })
+const purposes = computed(() => listPurposes(decks))
+const technologies = computed(() => listTechnologies(decks, selection.purpose))
+const selectedCards = computed(() => selectCards(decks, selection))
+const hasPhonetic = computed(() => selectedCards.value.some(card => card.answerHtml.includes('class="phonetic-reading"')))
 const study = reactive(createStudy(selectedCards.value))
 const reviewId = ref(null), reviewNotice = ref('')
 const reviewCard = computed(() => deck.value?.cards.find(card => card.id === reviewId.value) || null)
@@ -42,11 +40,10 @@ function finishReview() {
   }
   focusQuestion()
 }
-function choosePractice(value) { selection.practice = value; finishReview() }
 function choosePurpose(value) {
   finishReview()
   selection.purpose = value
-  selection.technology = listTechnologies(scopedDecks.value, value)[0] || ''
+  selection.technology = listTechnologies(decks, value)[0] || ''
   selection.level = 'all'
 }
 function chooseTechnology(value) { finishReview(); selection.technology = value; selection.level = 'all' }
@@ -80,7 +77,7 @@ async function showExplanation(event) {
 }
 function termClosed() { termRequest?.abort(); term.value = null }
 function closeTerm() { termDialog.value.close(); termClosed() }
-const remembered = computed(() => learnedCards(scopedDecks.value, study.history))
+const remembered = computed(() => learnedCards(decks, study.history))
 function openModal(kind) { modal.value = kind; swipe.cancel(); dialog.value?.showModal() }
 function closeModal() { dialog.value?.close(); modal.value = '' }
 function restoreCounts() {
@@ -119,9 +116,9 @@ function toggleCardOnly() {
   nextTick(() => window.scrollTo({ top: 0 }))
 }
 function restoreSurroundings(event) {
-  const insideCard = event.target?.closest?.('.swipe-area, dialog')
-    || event.composedPath?.().some(element => element?.matches?.('.swipe-area, dialog'))
-  if (!cardOnly.value || event.defaultPrevented || insideCard) return
+  const insideInteractiveArea = event.target?.closest?.('.swipe-area, dialog, .wiki-sidebar-trigger, .VPSidebar, .wiki-sidebar-backdrop')
+    || event.composedPath?.().some(element => element?.matches?.('.swipe-area, dialog, .wiki-sidebar-trigger, .VPSidebar, .wiki-sidebar-backdrop'))
+  if (!cardOnly.value || event.defaultPrevented || insideInteractiveArea) return
   toggleCardOnly()
   focusQuestion()
 }
@@ -131,7 +128,7 @@ watch([() => study.current, notice, settingsNotice], ([card, warning, settingsWa
 })
 const intro = withBase('/08_暗記/01_暗記の使い方.html')
 const questionNumber = computed(() => selectedCards.value.findIndex(card => card.id === study.current?.id) + 1)
-watch(() => page.value.relativePath, () => { Object.assign(selection, defaultSelection(scopedDecks.value, page.value.relativePath), { practice: 'all' }); if (ready.value) openLinkedCard() })
+watch(() => page.value.relativePath, () => { Object.assign(selection, defaultSelection(decks, page.value.relativePath), { practice: 'all' }); if (ready.value) openLinkedCard() })
 watch(selectedCards, cards => { swipe.cancel(); study.setCards(cards) })
 function restore() {
   const result = loadHistory(() => window.localStorage)
@@ -195,9 +192,9 @@ function reset() {
 }
 function keyboard(event) {
   if (modal.value || term.value || event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !ready.value || (!activeCard.value && !(['ArrowUp', 'ArrowLeft'].includes(event.key) && study.canGoBack))) return
-  if (event.key === 'Escape' && cardOnly.value) { event.preventDefault(); toggleCardOnly(); focusQuestion(); return }
-  const control = event.target?.closest?.('a, button, input, select, textarea, [contenteditable], [role="textbox"]')
+  const control = event.target?.closest?.('a, button, input, select, textarea, [contenteditable], [role="textbox"], .VPSidebar')
   if (event.target?.isContentEditable || (control && !control.matches('.question, .controls button'))) return
+  if (event.key === 'Escape' && cardOnly.value) { event.preventDefault(); toggleCardOnly(); focusQuestion(); return }
   if (reviewCard.value && event.key !== 'ArrowDown') return
   if (!['ArrowLeft', 'ArrowRight', 'ArrowDown', ' ', 'ArrowUp'].includes(event.key)) return
   event.preventDefault()
@@ -238,27 +235,14 @@ onUnmounted(() => {
     <fieldset v-show="!cardOnly && !reviewCard" class="classification" :disabled="!ready">
       <legend>学習する範囲</legend>
       <label>用途
-        <select :value="selection.purpose" @change="choosePurpose($event.target.value)">
+        <select class="purpose-select" :value="selection.purpose" @change="choosePurpose($event.target.value)">
           <option v-for="purpose in purposes" :key="purpose" :value="purpose">{{ purpose }}</option>
         </select>
       </label>
       <label>技術分野
-        <select :value="selection.technology" :disabled="!technologies.length" @change="chooseTechnology($event.target.value)">
+        <select class="technology-select" :value="selection.technology" :disabled="!technologies.length" @change="chooseTechnology($event.target.value)">
           <option v-if="!technologies.length" value="">準備中</option>
           <option v-for="technology in technologies" :key="technology" :value="technology">{{ technology }}</option>
-        </select>
-      </label>
-      <label>学習区分
-        <select class="practice-select" :value="selection.practice" @change="choosePractice($event.target.value)">
-          <option value="all">すべて</option>
-          <option v-for="(label, value) in practiceTypes" :key="value" :value="value">{{ label }}</option>
-          <option value="unset">未分類</option>
-        </select>
-      </label>
-      <label>チャンクレベル
-        <select :value="selection.level" @change="finishReview(); selection.level = $event.target.value" :disabled="!levels.length">
-          <option value="all">全レベル</option>
-          <option v-for="level in levels" :key="level === null ? 'unset' : level" :value="level === null ? 'unset' : String(level)">{{ level === null ? 'レベル未設定' : 'レベル ' + level }}</option>
         </select>
       </label>
     </fieldset>
@@ -293,9 +277,7 @@ onUnmounted(() => {
     <p v-if="!ready" class="loading" role="status">学習履歴を読み込んでいます。</p>
     <template v-else-if="activeCard">
       <div v-show="!cardOnly && !reviewCard" class="position"><span class="key-guide"><span class="keyboard-guide">← 戻る / ↓ またはクリックで答え / スペースで〇 / → 次へ</span><span class="touch-guide">タップで答えを開閉 / 〇で覚えた / 左スワイプで次へ・右スワイプで戻る</span></span></div>
-      <p v-if="activeCard.practice" class="practice-label">{{ practiceTypes[activeCard.practice] }}</p>
-      <p v-if="activeCard.level != null" class="chunk">チャンクレベル {{ activeCard.level }}</p>
-      <div v-show="!cardOnly" class="card-preferences">
+      <div v-if="hasPhonetic" v-show="!cardOnly" class="card-preferences">
         <div class="display-options">
           <button type="button" class="phonetic-toggle" :aria-pressed="phonetic" @click="togglePhonetic">音韻符号化 {{ phonetic ? 'ON' : 'OFF' }}</button>
         </div>
@@ -327,7 +309,6 @@ onUnmounted(() => {
             </button>
           </div>
         </div>
-        <p v-if="study.revealed && activeCard.dependsOn?.length" class="dependencies">形成に利用する下位チャンク：{{ activeCard.dependsOn.join('、') }}</p>
         <div v-if="study.revealed && activeCard.referenceHtml" class="references" v-html="activeCard.referenceHtml" />
       </div>
       <button v-show="!cardOnly" v-if="!reviewCard && study.hasMore" type="button" class="next-batch" @click="startNextBatch">次のセットへ</button>
@@ -357,7 +338,7 @@ onUnmounted(() => {
         </article>
       </template>
       <template v-else-if="modal === 'counts'">
-        <p>選択中の用途・技術分野・学習区分・レベルの全問題です。回数はこのブラウザに保存します。</p>
+        <p>選択中の用途・技術分野の全問題です。回数はこのブラウザに保存します。</p>
         <button type="button" class="counts-reset" :disabled="!selectedCards.length" @click="clearCounts">回数をリセット</button>
         <p v-if="countsNotice" role="status">{{ countsNotice }}</p>
         <div class="counts-scroll">
@@ -417,13 +398,11 @@ progress::-moz-progress-bar { background: var(--vp-c-brand-1); }
 input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--vp-c-brand-1); }
 .options select { min-height: 44px; border: 1px solid var(--vp-c-divider); border-radius: 8px; padding: 8px; color: var(--vp-c-text-1); background: var(--vp-c-bg); font: inherit; }
 .card-anchors { height: 0; overflow: hidden; }
-.practice-label { color: var(--vp-c-text-2); font-size: 14px; margin: 8px 0; }
 .review-note { padding: 12px; background: var(--vp-c-brand-soft); border-radius: 8px; }
 .finish-review { display: block; min-height: 44px; color: var(--vp-c-brand-1); text-decoration: underline; }
 .position { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; color: var(--vp-c-text-2); font-size: 14px; margin-bottom: 6px; }
 .key-guide { font-size: 12px; }
 .touch-guide { display: none; }
-.chunk, .dependencies { margin: 6px 0; font-size: 14px; color: var(--vp-c-text-2); overflow-wrap: anywhere; }
 .answer :deep(img) { display: block; max-width: 100%; height: auto; margin: 10px 0; }
 .card-display { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 20px 0; }
 .card-display .question-number { padding-top: 0; }

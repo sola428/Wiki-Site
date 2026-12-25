@@ -31,6 +31,7 @@ function outside(event) { if (!isMenuPart(event.target)) menu.close() }
 function keyboard(event) {
   if (!state.opened) return
   if (event.key === 'Escape') {
+    event.preventDefault()
     menu.close()
     trigger.value?.focus()
   } else if (event.key === 'Tab' && state.compact) {

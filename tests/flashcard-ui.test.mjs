@@ -86,7 +86,7 @@ function mount(component = Component, initial = null, hash = '') {
   }
 }
 
-test('card-only mode hides surrounding UI, retains the chunk and card controls, and restores without changing learning data', async () => {
+test('card-only mode hides surrounding UI, retains the card controls, and restores without changing learning data', async () => {
   const view = mount()
   try {
     await Vue.nextTick()
@@ -96,13 +96,20 @@ test('card-only mode hides surrounding UI, retains the chunk and card controls, 
     await Vue.nextTick()
     assert.equal(view.byClass('display-toggle'),undefined)
     assert(view.classes.has('wiki-card-only'))
-    for (const name of ['back', 'classification', 'summary', 'options', 'position', 'card-preferences']) assert.equal(view.byClass(name).style.display, 'none', name)
-    for (const name of ['chunk', 'question', 'controls']) assert.notEqual(view.byClass(name).style.display, 'none', name)
+    for (const name of ['back', 'classification', 'summary', 'options', 'position']) assert.equal(view.byClass(name).style.display, 'none', name)
+    for (const name of ['question', 'controls']) assert.notEqual(view.byClass(name).style.display, 'none', name)
     assert.equal(view.byClass('prompt').props.innerHTML, '問題1')
     view.listeners.get('click')({target:{closest:()=>({})}})
     view.listeners.get('click')({target:{closest:()=>null},composedPath:()=>[{matches:()=>true}]})
     await Vue.nextTick()
     assert(view.classes.has('wiki-card-only'))
+    const menuTarget = {closest: selector => /wiki-sidebar-trigger|VPSidebar/.test(selector) ? {matches:()=>false} : null}
+    view.listeners.get('click')({target:menuTarget})
+    assert.equal(view.press('ArrowRight', {target:menuTarget}).defaultPrevented, false)
+    assert.equal(view.press('Escape', {target:menuTarget}).defaultPrevented, false)
+    await Vue.nextTick()
+    assert(view.classes.has('wiki-card-only'))
+    assert.equal(view.values.size,0)
     view.listeners.get('click')({target:{closest:()=>null}})
     await Vue.nextTick()
     assert(!view.classes.has('wiki-card-only'))
@@ -442,8 +449,35 @@ test('right swipes restore learned questions from the card and the completion pa
   } finally { view.dispose() }
 })
 
+const PhoneticComponent = await compileComponent(componentUrl, [
+  {...fixture[0],cards:[fixture[0].cards[0], {...fixture[0].cards[1],answerHtml:'<p class="phonetic-reading">reading</p>'}]},
+  {path:'js.md',title:'JavaScript',technology:'JavaScript',purposes:['Web制作'],cards:[{...fixture[0].cards[0],id:'JS-001'}]}
+])
+
+test('phonetic control is visible per technology, including its undecorated cards, and preserves the setting across subjects', async () => {
+  const view=mount(PhoneticComponent)
+  try {
+    await Vue.nextTick()
+    assert.equal(view.byClass('prompt').props.innerHTML, '問題1')
+    assert.equal(view.byClass('phonetic-toggle').props['aria-pressed'], true)
+    view.byClass('phonetic-toggle').props.onClick()
+    await Vue.nextTick()
+    view.byClass('technology-select').props.onChange({target:{value:'JavaScript'}})
+    await Vue.nextTick()
+    assert.equal(view.byClass('phonetic-toggle'), undefined)
+    assert.equal(view.byClass('card-preferences'), undefined)
+    view.byClass('technology-select').props.onChange({target:{value:'HTML'}})
+    await Vue.nextTick()
+    assert.equal(view.byClass('phonetic-toggle').props['aria-pressed'], false)
+    view.press('ArrowRight')
+    await Vue.nextTick()
+    assert.equal(view.byClass('prompt').props.innerHTML, '問題2')
+    assert.equal(view.byClass('phonetic-toggle').props['aria-pressed'], false)
+  } finally {view.dispose()}
+})
+
 test('phonetic switch preserves its setting while preferences are hidden in card-only mode', async () => {
-  const view = mount()
+  const view = mount(PhoneticComponent)
   try {
     await Vue.nextTick()
     view.press('ArrowDown')
@@ -745,29 +779,18 @@ const ClassifiedComponent = await compileComponent(componentUrl, [{...fixture[0]
   {...fixture[0].cards[1],id:'HTML-003',questionHtml:'問題3',practice:null}
 ]}])
 
-test('practice selector separates recall, prediction and unclassified cards without rewriting history', async () => {
+test('internal practice and chunk metadata remain hidden while all cards are available', async () => {
   const view = mount(ClassifiedComponent)
   try {
     await Vue.nextTick()
-    assert.equal(view.byClass('practice-select').props.value,'all')
-    assert.equal(view.byClass('prompt').props.innerHTML,'問題1')
-    view.byClass('practice-select').props.onChange({target:{value:'predict'}})
-    await Vue.nextTick()
-    assert.equal(view.byClass('prompt').props.innerHTML,'問題2')
-    assert.equal(view.byClass('practice-note'),undefined)
-    assert.equal(view.byClass('study-note'),undefined)
-    assert.equal(view.byClass('position').children.length,1)
-    assert.equal(view.byClass('position').children[0],view.byClass('key-guide'))
-    view.press(' ')
-    await Vue.nextTick()
-    assert.deepEqual(loadHistory(()=>view.storage).history,{'HTML-002':true})
-    view.byClass('practice-select').props.onChange({target:{value:'unset'}})
-    await Vue.nextTick()
-    assert.equal(view.byClass('prompt').props.innerHTML,'問題3')
-    view.byClass('practice-select').props.onChange({target:{value:'recall'}})
-    await Vue.nextTick()
-    assert.equal(view.byClass('prompt').props.innerHTML,'問題1')
-    assert.deepEqual(loadHistory(()=>view.storage).history,{'HTML-002':true})
+    assert.equal(view.byClass('classification').children.filter(node => node.tag === 'label').length, 2)
+    for (const name of ['practice-select','practice-label','chunk','dependencies']) assert.equal(view.byClass(name), undefined)
+    for (const prompt of ['問題1','問題2','問題3']) {
+      assert.equal(view.byClass('prompt').props.innerHTML, prompt)
+      view.press('ArrowRight')
+      await Vue.nextTick()
+    }
+    assert.deepEqual(loadHistory(() => view.storage).history, {'HTML-001':false,'HTML-002':false,'HTML-003':false})
   } finally { view.dispose() }
 })
 
@@ -819,4 +842,51 @@ test('hash changes validate the current deck and listeners are removed on unmoun
     assert.equal(view.listeners.has('hashchange'),false)
     assert.equal(view.listeners.has('popstate'),false)
   } finally { view.dispose() }
+})
+
+
+const examPath = '08_暗記/資格試験/01_ITパスポート.md'
+const UnifiedComponent = await compileComponent(componentUrl, [
+  fixture[0],
+  {path:'app.md',title:'TypeScript単語帳',technology:'TypeScript',purposes:['アプリ開発'],cards:[{...fixture[0].cards[0],id:'TS-001',questionHtml:'app'}]},
+  {path:examPath,title:'ITパスポート単語帳',technology:'ITパスポート',purposes:['資格試験'],cards:[{...fixture[0].cards[0],id:'ITP-001',purposes:['資格試験'],questionHtml:'exam'}]},
+  {path:'08_暗記/資格試験/02_基本情報.md',title:'基本情報単語帳',technology:'基本情報',purposes:['資格試験'],cards:[]}
+])
+test('every deck offers the same purposes and switches between web, apps and exams with history intact', async () => {
+  for (const start of ['deck.md', examPath]) {
+    const view = mount(UnifiedComponent)
+    try {
+      globalThis.__flashcardUiData.page.value.relativePath = start
+      await Vue.nextTick()
+      assert.deepEqual(view.byClass('purpose-select').options.map(option => option.props.value), ['Web制作','アプリ開発','資格勉強'])
+      if(start === examPath) {
+        assert.equal(view.byClass('purpose-select').props.value, '資格勉強')
+        assert.equal(view.byClass('prompt').props.innerHTML, 'exam')
+      }
+      const choose = value => view.byClass('purpose-select').props.onChange({target:{value}})
+      choose('Web制作')
+      await Vue.nextTick()
+      view.press(' ')
+      await Vue.nextTick()
+      choose('資格勉強')
+      await Vue.nextTick()
+      assert.deepEqual(view.byClass('technology-select').options.map(option => option.props.value), ['ITパスポート','基本情報'])
+      assert.equal(view.byClass('prompt').props.innerHTML, 'exam')
+      view.press('ArrowRight')
+      await Vue.nextTick()
+      view.byClass('technology-select').props.onChange({target:{value:'基本情報'}})
+      await Vue.nextTick()
+      assert(view.byClass('empty'))
+      choose('アプリ開発')
+      await Vue.nextTick()
+      assert.equal(view.byClass('prompt').props.innerHTML, 'app')
+      choose('Web制作')
+      await Vue.nextTick()
+      assert.equal(view.byClass('prompt').props.innerHTML, '問題2')
+      assert.deepEqual(loadHistory(() => view.storage).history, {'HTML-001':true,'ITP-001':false})
+      view.byClass('learned-link').props.onClick()
+      await Vue.nextTick()
+      assert(view.byClass('remembered-card'))
+    } finally { view.dispose() }
+  }
 })

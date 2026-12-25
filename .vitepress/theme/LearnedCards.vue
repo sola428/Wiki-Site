@@ -33,7 +33,7 @@ onUnmounted(() => window.removeEventListener('storage', storageChanged))
       <p class="learned-count" role="status">覚えた問題 {{ cards.length }} 問</p>
       <p v-if="!cards.length" class="learned-empty">覚えた問題はまだありません。</p>
       <article v-for="card in cards" :key="card.id" class="learned-card">
-        <p class="meta">{{ card.technology }} · {{ card.id }}<span v-if="card.level != null"> · チャンクレベル {{ card.level }}</span></p>
+        <p class="meta">{{ card.technology }} · {{ card.id }}</p>
         <div class="learned-question" v-html="card.questionHtml" />
         <details>
           <summary>答えを見る</summary>
