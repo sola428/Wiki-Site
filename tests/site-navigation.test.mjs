@@ -13,17 +13,23 @@ const {descriptor}=parse(fs.readFileSync(file,'utf8'))
 const source=compileScript(descriptor,{id:'site-navigation-test',inlineTemplate:true}).content
   .replace(/from (['"])vue\1/g,'from '+vue)
   .replace(/from (['"])vitepress\1/g,'from '+JSON.stringify(mockData))
-  .replace(/from (['"])\.\/CurrentArticle.vue\1/g,'from '+JSON.stringify(moduleUrl('export default "div"')))
+  .replace(/from (['"])\.\/ArticleFinder.vue\1/g,'from '+JSON.stringify(moduleUrl('export default "div"')))
   .replace(/from (['"])\.\/SidebarGroup.vue\1/g,'from '+JSON.stringify(group))
+  .replace(/from (['"])(\.\/[^'"]+\.mjs)\1/g,(_,q,path)=>'from '+JSON.stringify(new URL(path,file).href))
 const Navigation=(await import(moduleUrl(source))).default
 const all=(node,predicate)=>[...(predicate(node)?[node]:[]),...(node.children||[]).flatMap(child=>all(child,predicate))]
 const byClass=(node,name)=>all(node,n=>(n.props?.class||'').split(/\s+/).includes(name))
-function mount() {
+function mount(current) {
   const old=globalThis.__siteNavigationData
+  const oldWindow=globalThis.window
+  const storage=new Map()
+  globalThis.window={addEventListener(){},removeEventListener(){},localStorage:{
+    getItem:key=>storage.get(key), setItem:(key,value)=>storage.set(key,value)
+  }}
   const data=globalThis.__siteNavigationData={theme:Vue.ref({siteTitle:'Wiki'}),site:Vue.ref({title:'Wiki'}),frontmatter:Vue.ref({}),page:Vue.ref({relativePath:'index.md'})}
   const flags=Vue.reactive({opened:false,compact:false})
   const renderer=Vue.createRenderer({
-    createElement:tag=>({tag,props:{},children:[],focus(){}}),
+    createElement:tag=>({tag,props:{},children:[],focus(){},querySelector(){return null}}),
     createText:text=>({text}),createComment:comment=>({comment}),
     insert(node,parent,anchor){if(node.parent)node.parent.children.splice(node.parent.children.indexOf(node),1);node.parent=parent;const i=parent.children.indexOf(anchor);parent.children.splice(i<0?parent.children.length:i,0,node)},
     remove(node){if(node.parent)node.parent.children.splice(node.parent.children.indexOf(node),1)},
@@ -31,10 +37,27 @@ function mount() {
     patchProp(node,key,_old,value){node.props[key]=value},parentNode:node=>node.parent,nextSibling:node=>node.parent?.children[node.parent.children.indexOf(node)+1]||null
   })
   const root={children:[]}
-  const app=renderer.createApp({setup:()=>()=>Vue.h(Navigation,{...flags,items:[{text:'Home',link:'/'}],onToggle:()=>{flags.opened=!flags.opened},onClose:()=>{flags.opened=false}})})
+  const app=renderer.createApp({setup:()=>()=>Vue.h(Navigation,{...flags,items:[{text:'Home',link:'/'}],articles:current?[current]:[],current,onToggle:()=>{flags.opened=!flags.opened},onClose:()=>{flags.opened=false}})})
   app.mount(root)
-  return {root,flags,data,dispose(){app.unmount();globalThis.__siteNavigationData=old}}
+  return {root,flags,data,storage,dispose(){app.unmount();globalThis.__siteNavigationData=old;globalThis.window=oldWindow}}
 }
+test('the header saves only published articles and keeps bookmarks separate from understanding',async()=>{
+  const view=mount({key:'topic.html',link:'/topic.html',title:'Topic'})
+  try{
+    assert.equal(byClass(view.root,'wiki-search').length,1)
+    assert.equal(all(view.root,n=>n.tag==='img').length,0)
+    const save=byClass(view.root,'wiki-bookmark')[0]
+    assert.equal(save.props['aria-pressed'],false)
+    save.props.onClick()
+    await Vue.nextTick()
+    assert.equal(save.props['aria-pressed'],true)
+    assert.deepEqual([...view.storage], [['wiki-saved-articles-v1','["topic.html"]']])
+    save.props.onClick()
+    await Vue.nextTick()
+    assert.equal(save.props['aria-pressed'],false)
+    assert.equal(view.storage.get('wiki-saved-articles-v1'),'[]')
+  }finally{view.dispose()}
+})
 test('home, articles, study and learned pages retain the same single navigation instance despite page flags',async()=>{
   const view=mount()
   try{
@@ -45,6 +68,7 @@ test('home, articles, study and learned pages retain the same single navigation 
       assert.equal(byClass(view.root,'wiki-sidebar-trigger').length,1)
       assert.equal(byClass(view.root,'wiki-sidebar-trigger')[0],button)
       assert.equal(byClass(view.root,'site-navigation').length,1)
+      assert.equal(byClass(view.root,'wiki-bookmark').length,0)
       assert.equal(byClass(view.root,'wiki-site-sidebar').length,1)
     }
   }finally{view.dispose()}

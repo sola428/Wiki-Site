@@ -6,7 +6,7 @@ const understanding = inject(understandingKey)
 const props = defineProps({ item: { type: Object, required: true } })
 const { page } = useData()
 const normalize = value => decodeURI(value || '').replace(/\.(md|html)$/, '').replace(/\/$/, '').replace(/^\//, '')
-const current = computed(() => normalize(page.value.relativePath))
+const current = computed(() => normalize(page.value.relativePath).replace(/^index$/, ''))
 const contains = item => item.link ? normalize(item.link) === current.value : item.items?.some(contains)
 const active = computed(() => !!props.item.link && contains(props.item))
 const expanded = ref(false)
@@ -25,7 +25,12 @@ function toggle(event) {
 
 <template>
   <details v-if="item.items && item.text" class="chapter" :open="expanded" @toggle="toggle">
-    <summary>{{ item.text }}</summary>
+    <summary>
+      {{ item.text }}
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </summary>
     <div class="chapter-children">
       <SidebarEntry v-for="child in item.items" :key="child.link || child.text" :item="child" />
     </div>
