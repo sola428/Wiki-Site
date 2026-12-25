@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import MarkdownIt from 'markdown-it'
-import { chapterIn, displayTitle, displayTitles, sidebarFolder } from '../.vitepress/display-titles.mjs'
+import { articleNumbers, chapterIn, displayTitle, displayTitles, sidebarFolder } from '../.vitepress/display-titles.mjs'
 import { animationInfo } from '../.vitepress/animation-info.mjs'
 import { animatedImages } from '../.vitepress/animated-images.mjs'
 import { createAnimationClock } from '../.vitepress/theme/animation-clock.mjs'
@@ -29,6 +29,16 @@ test('sidebar and article use the same source chapter, including gaps and nested
     assert.deepEqual(sidebarFolder([...path, 'Grid']), { text: 'Grid' })
   }
   assert.deepEqual(sidebarFolder([...folders, '00_概要']), { text: '概要' })
+})
+
+test('section numbers follow article filenames even with gaps and nested folders', () => {
+  assert.deepEqual(articleNumbers('01_導入/01_HTML・CSS/05_ボックス/01_幅.md'), { chapter: 5, section: 1 })
+  assert.deepEqual(articleNumbers('02_基礎/01_HTML・CSS/11_Grid/08_配置.md'), { chapter: 11, section: 8 })
+  assert.deepEqual(articleNumbers('03_詳細/01_HTML・CSS/09_レイアウト/Grid/12_親子.md'), { chapter: 9, section: 12 })
+  for (const path of ['08_暗記/02_HTML.md', '02_基礎/12_Figma/01_操作.md',
+    '02_基礎/01_HTML・CSS/09_レイアウト/00_概要.md', '02_基礎/01_HTML・CSS/09_レイアウト/1frの幅.md']) {
+    assert.equal(articleNumbers(path), undefined)
+  }
 })
 
 test('remove article prefixes without losing meaningful numbers or changing anchors', () => {

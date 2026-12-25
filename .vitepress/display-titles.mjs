@@ -10,6 +10,14 @@ export function chapterIn(folders) {
   if (number > 0) return { index, number }
 }
 
+export function articleNumbers(relativePath) {
+  const folders = relativePath.split('/')
+  const filename = folders.pop()
+  const chapter = chapterIn(folders)
+  const section = Number(/^(\d+)_/.exec(filename)?.[1])
+  if (chapter && section > 0) return { chapter: chapter.number, section }
+}
+
 export function sidebarFolder(folders) {
   const name = folders.at(-1)
   const text = folders.length === 1 && name === '04_参照' ? '辞書' : displayTitle(name)

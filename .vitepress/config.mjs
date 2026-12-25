@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import manifest from '../sync-manifest.json'
 import { publicLinks } from './public-links.mjs'
 import { slugify } from './slugify.mjs'
-import { displayTitle, displayTitles, sidebarFolder } from './display-titles.mjs'
+import { articleNumbers, displayTitle, displayTitles, sidebarFolder } from './display-titles.mjs'
 import { animatedImages } from './animated-images.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -27,7 +27,13 @@ function makeSidebar() {
     node[parts.at(-1)] = rel
   }
   const visit = (node, parents = []) => Object.entries(node).map(([name, value]) => {
-    if (typeof value === 'string') return { text: pageTitle(value), link: '/' + value.replace(/\.md$/, '.html') }
+    if (typeof value === 'string') {
+      return {
+        text: pageTitle(value),
+        link: '/' + value.replace(/\.md$/, '.html'),
+        sectionNumber: articleNumbers(value)?.section
+      }
+    }
     const folders = [...parents, name]
     const items = visit(value, folders)
     if (name === '08_暗記') items.push(...examEntries(Object.keys(manifest.files)))

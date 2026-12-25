@@ -40,11 +40,15 @@ function toggle(event) {
     <SidebarEntry v-for="child in item.items" :key="child.link || child.text" :item="child" />
   </div>
   <div v-else-if="understanding && isCheckableArticle(item.link)" class="chapter-row">
+    <span v-if="item.sectionNumber" class="section-number">{{ item.sectionNumber }}節</span>
     <label class="chapter-check" :title="item.text + 'を理解した'">
       <input type="checkbox" :checked="understanding.isChecked(item.link)" :aria-label="item.text + 'を理解した'"
         @change="understanding.setChecked(item.link, $event.target.checked)">
     </label>
     <a class="chapter-link" :href="withBase(item.link)" :aria-current="active ? 'page' : undefined">{{ item.text }}</a>
   </div>
-  <a v-else class="chapter-link" :href="withBase(item.link)" :aria-current="active ? 'page' : undefined">{{ item.text }}</a>
+  <a v-else class="chapter-link" :href="withBase(item.link)" :aria-current="active ? 'page' : undefined">
+    <span v-if="item.sectionNumber" class="section-number">{{ item.sectionNumber }}節</span>
+    {{ item.text }}
+  </a>
 </template>
