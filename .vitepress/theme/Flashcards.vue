@@ -126,7 +126,6 @@ watch(cardOnly, value => document.documentElement.classList.toggle('wiki-card-on
 watch([() => study.current, notice, settingsNotice], ([card, warning, settingsWarning]) => {
   if (!card || warning || settingsWarning) cardOnly.value = false
 })
-const intro = withBase('/08_暗記/01_暗記の使い方.html')
 const questionNumber = computed(() => selectedCards.value.findIndex(card => card.id === study.current?.id) + 1)
 watch(() => page.value.relativePath, () => { Object.assign(selection, defaultSelection(decks, page.value.relativePath), { practice: 'all' }); if (ready.value) openLinkedCard() })
 watch(selectedCards, cards => { swipe.cancel(); study.setCards(cards) })
@@ -228,7 +227,6 @@ onUnmounted(() => {
 <template>
   <section class="flashcards" :class="{ 'card-only': cardOnly }" aria-labelledby="flashcard-title" @click="showExplanation">
     <div class="card-anchors" aria-hidden="true"><span v-for="card in deck?.cards || []" :id="card.id.toLowerCase()" :key="card.id" /></div>
-    <a v-show="!cardOnly" class="back" :href="intro">暗記の使い方</a>
     <header v-show="!cardOnly">
       <h1 id="flashcard-title">{{ selection.technology ? selection.technology + '単語帳' : '暗記カード' }}</h1>
     </header>
@@ -371,7 +369,6 @@ onUnmounted(() => {
 <style scoped>
 .flashcards { width: 100%; max-width: 880px; margin: 0 auto; padding: 20px 24px 32px; font-size: 16px; line-height: 1.75; }
 .flashcards.card-only { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; }
-.back { color: var(--vp-c-brand-1); text-decoration: underline; text-underline-offset: 4px; font-size: 14px; }
 header { margin: 12px 0; }
 h1 { font-size: clamp(24px, 4vw, 34px); font-weight: 700; line-height: 1.45; margin: 4px 0 6px; }
 .eyebrow { display: block; font-size: 14px; font-weight: 600; color: var(--vp-c-text-2); }

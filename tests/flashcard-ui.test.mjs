@@ -96,7 +96,7 @@ test('card-only mode hides surrounding UI, retains the card controls, and restor
     await Vue.nextTick()
     assert.equal(view.byClass('display-toggle'),undefined)
     assert(view.classes.has('wiki-card-only'))
-    for (const name of ['back', 'classification', 'summary', 'options', 'position']) assert.equal(view.byClass(name).style.display, 'none', name)
+    for (const name of ['classification', 'summary', 'options', 'position']) assert.equal(view.byClass(name).style.display, 'none', name)
     for (const name of ['question', 'controls']) assert.notEqual(view.byClass(name).style.display, 'none', name)
     assert.equal(view.byClass('prompt').props.innerHTML, '問題1')
     view.listeners.get('click')({target:{closest:()=>({})}})
