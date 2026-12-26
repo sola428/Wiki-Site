@@ -11,7 +11,7 @@ const article = computed(() => articleKey(page.value.relativePath))
 const checkable = computed(() => isCheckableArticle(page.value.relativePath))
 const title = computed(() => displayTitle(page.value.title || frontmatter.value.title || ''))
 const position = computed(() => {
-  const numbers = articleNumbers(page.value.relativePath || '')
+  const numbers = frontmatter.value.detailNumbers ?? articleNumbers(page.value.relativePath || '')
   return numbers ? numbers.chapter + '章' + numbers.section + '節' : ''
 })
 const headerTitle = computed(() => [position.value, title.value].filter(Boolean).join(' '))

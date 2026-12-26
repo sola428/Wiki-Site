@@ -1,13 +1,13 @@
 import { describe, test, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { ROOT } from '../scripts/sync.mjs'
 
 describe('Cloudflare build of committed docs',()=>{
+  const tempRoot = path.join(ROOT, '.local')
   let base,repo;
   const write=(rel,text)=>{const f=path.join(repo,rel);fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,text)};
   const run=(args=[],env={})=>spawnSync(process.execPath,['scripts/site.mjs','build-cloudflare',...args],{
@@ -15,14 +15,14 @@ describe('Cloudflare build of committed docs',()=>{
   });
   const builderRan=()=>fs.existsSync(path.join(repo,'builder-ran'));
   beforeEach(()=>{
-    base=fs.mkdtempSync(path.join(os.tmpdir(),'wiki-site-cloudflare-'));
+    // Resolve dependencies from the project without creating junctions in the system temp folder.
+    fs.mkdirSync(tempRoot, { recursive: true })
+    base=fs.mkdtempSync(path.join(tempRoot,'wiki-site-cloudflare-'));
     repo=path.join(base,'repo');fs.mkdirSync(repo);
     write('package.json',JSON.stringify({type:'module'}));
     for(const p of ['scripts/site.mjs','scripts/sync.mjs','scripts/check.mjs','scripts/logging.mjs','.vitepress/public-links.mjs']){
       const dest=path.join(repo,p);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(path.join(ROOT,p),dest);
     }
-    fs.mkdirSync(path.join(repo,'node_modules'));
-    for(const dependency of ['markdown-it','parse5','saxes'])fs.symlinkSync(path.join(ROOT,'node_modules',dependency),path.join(repo,'node_modules',dependency),process.platform==='win32'?'junction':'dir');
     write('node_modules/vitepress/package.json','{"type":"commonjs"}');
     write('node_modules/vitepress/bin/vitepress.js',[
       'const fs = require("node:fs")',
@@ -31,7 +31,7 @@ describe('Cloudflare build of committed docs',()=>{
       'fs.mkdirSync("site", { recursive: true })',
       'fs.writeFileSync("site/index.html", process.env.FIXTURE_BAD_LINK ? "<a href=\\"missing.html\\">bad</a>" : "<!doctype html><title>Fixture</title><p>Text</p>")'
     ].join('\n'));
-    write('publish.json',JSON.stringify({
+    write('config/publish.json',JSON.stringify({
       article_roots:['articles'],reference_roots:[],asset_roots:[],asset_extensions:[],
       deny_components:[],deny_prefixes:['.','00_'],deny_files:[],exclude:[]
     }));
@@ -44,7 +44,7 @@ describe('Cloudflare build of committed docs',()=>{
     write('sync-manifest.json',JSON.stringify({files,missing:[],errors:[],corrections:[],article_count:1,asset_count:0}));
   });
   afterEach(()=>{
-    const resolved=fs.realpathSync(base),parent=fs.realpathSync(os.tmpdir()),rel=path.relative(parent,resolved);
+    const resolved=fs.realpathSync(base),parent=fs.realpathSync(tempRoot),rel=path.relative(parent,resolved);
     assert(rel&&!rel.startsWith('..')&&!path.isAbsolute(rel));
     fs.rmSync(base,{recursive:true,force:true});
   });

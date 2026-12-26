@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import MarkdownIt from 'markdown-it'
 import { articleNumbers, chapterIn, displayTitle, displayTitles, sidebarFolder } from '../.vitepress/display-titles.mjs'
+import { detailPositions } from '../.vitepress/detail-chapters.mjs'
 import { animationInfo } from '../.vitepress/animation-info.mjs'
 import { animatedImages } from '../.vitepress/animated-images.mjs'
 import { createAnimationClock } from '../.vitepress/theme/animation-clock.mjs'
@@ -39,6 +40,23 @@ test('section numbers follow article filenames even with gaps and nested folders
     '02_基礎/01_HTML・CSS/09_レイアウト/00_概要.md', '02_基礎/01_HTML・CSS/09_レイアウト/1frの幅.md']) {
     assert.equal(articleNumbers(path), undefined)
   }
+})
+
+test('detail navigation follows basic chapters and numbers only published sections in configured order', () => {
+  const prefix = '03_詳細/01_HTML・CSS/'
+  const first = '09_レイアウト/Grid/12_親子.md', second = '02_幅.md', other = '06_float.md'
+  const paths = [
+    '02_基礎/01_HTML・CSS/09_レイアウト/01_配置.md',
+    '02_基礎/01_HTML・CSS/11_Grid/04_列.md',
+    prefix + second, prefix + other, prefix + first
+  ]
+  const positions = detailPositions(paths, { 11: [first, '03_未公開.md', second], 9: [other] })
+  assert.deepEqual(positions.get(prefix + first), { chapter: 11, section: 1, menuPath: prefix + '11_Grid/0001' })
+  assert.deepEqual(positions.get(prefix + second), { chapter: 11, section: 2, menuPath: prefix + '11_Grid/0002' })
+  assert.equal(positions.get(prefix + other).section, 1)
+  assert.equal(positions.size, 3)
+  assert.throws(() => detailPositions(paths, { 9: [other], 11: [other] }), /Duplicate detail/)
+  assert.throws(() => detailPositions(paths, { 7: [other] }), /Missing basic chapter/)
 })
 
 test('remove article prefixes without losing meaningful numbers or changing anchors', () => {

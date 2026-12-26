@@ -101,7 +101,7 @@ test('one-way sync reflects card edits, additions, reordering and removal withou
   const wiki = path.join(base, 'wiki'), site = path.join(base, 'site')
   const write = (root, rel, text) => { const target = path.join(root, rel); fs.mkdirSync(path.dirname(target), { recursive: true }); fs.writeFileSync(target, text) }
   try {
-    write(site, 'publish.json', JSON.stringify({ article_roots: ['08_暗記'], reference_roots: [], asset_roots: [], asset_extensions: [], deny_prefixes: ['00_'], deny_files: [], deny_components: [], exclude: [] }))
+    write(site, 'config/publish.json', JSON.stringify({ article_roots: ['08_暗記'], reference_roots: [], asset_roots: [], asset_extensions: [], deny_prefixes: ['00_'], deny_files: [], deny_components: [], exclude: [] }))
     write(wiki, '08_暗記/01_暗記の使い方.md', '# 使い方')
     write(wiki, '08_暗記/00_暗記整理マップ.md', '# 非公開')
     write(wiki, file, source)

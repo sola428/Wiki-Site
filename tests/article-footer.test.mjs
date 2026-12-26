@@ -164,6 +164,22 @@ test('header shows the chapter and section without treating the learning categor
 })
 
 
+test('detail header follows the menu placement and resets when leaving the article', async () => {
+  const mounted = mount(null, null, createArticleUnderstanding(), true)
+  try {
+    const { page, frontmatter } = globalThis.__articleFooterData
+    const label = () => all(mounted.root, n => n.tag === 'span' && n.props.class === 'current-article-name')[0].text
+    page.value = { relativePath: '03_詳細/01_HTML・CSS/09_レイアウト/Grid/12_親子.md', title: '12_親子' }
+    frontmatter.value = { detailNumbers: { chapter: 11, section: 2 } }
+    await Vue.nextTick()
+    assert.equal(label(), '11章2節 親子')
+    page.value = { relativePath: '02_基礎/01_HTML・CSS/09_レイアウト/03_配置.md', title: '03_配置' }
+    frontmatter.value = {}
+    await Vue.nextTick()
+    assert.equal(label(), '9章3節 配置')
+  } finally { mounted.close() }
+})
+
 test('dictionary and memorization navigation keeps links without understanding checkboxes', async()=>{
   for (const [prev,next,expected] of [
     [{link:'/04_参照/用語.html',text:'辞書'},{link:'/08_暗記/01_暗記の使い方.html',text:'暗記'},0],

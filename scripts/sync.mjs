@@ -104,9 +104,9 @@ export function synchronize(sourceInput, rootInput = ROOT, { quiet = false } = {
   const docs = path.join(root, 'docs'), marker = path.join(docs, '.wiki-site-owned')
   if (exists(docs) && (fs.lstatSync(docs).isSymbolicLink() || !inside(fs.realpathSync(docs), realRoot))) throw new Error('docs must be a real directory inside site root')
   if (exists(docs) && fs.readdirSync(docs).length && !exists(marker)) throw new Error('Unmanaged docs directory; refusing overwrite')
-  const policy = JSON.parse(fs.readFileSync(path.join(root, 'publish.json'), 'utf8'))
+  const policy = JSON.parse(fs.readFileSync(path.join(root, 'config', 'publish.json'), 'utf8'))
   for (const key of ['article_roots', 'reference_roots', 'asset_roots']) for (const rel of policy[key]) safePath(source, rel)
-  const overrideFile = path.join(root, 'site-links.json')
+  const overrideFile = path.join(root, 'config', 'site-links.json')
   const overrides = exists(overrideFile) ? JSON.parse(fs.readFileSync(overrideFile, 'utf8')) : []
   const corrections = [], files = new Map(), missing = [], excluded = [], external = [], errors = [], linkedAssets = new Set()
   function readArticle(rel) {
@@ -202,7 +202,7 @@ export function watchSource(source, root = ROOT, onError = console.error) {
   const watchers = []
   try {
     watchers.push(fs.watch(source, { recursive: true }, changed))
-    watchers.push(fs.watch(root, (_event, name) => { if (['publish.json', 'site-links.json'].includes(String(name))) changed() }))
+    watchers.push(fs.watch(path.join(root, 'config'), changed))
     if (exists(path.join(root, 'pages'))) watchers.push(fs.watch(path.join(root, 'pages'), { recursive: true }, changed))
   } catch (e) { for (const w of watchers) w.close(); throw e }
   for (const w of watchers) w.on('error', e => onError('Watch notification failed; periodic repair remains active: ' + e.message))

@@ -7,6 +7,8 @@ import { readFileSync, mkdirSync, copyFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import manifest from '../sync-manifest.json'
+import detailChapters from '../config/detail-chapters.json'
+import { detailPositions } from './detail-chapters.mjs'
 import { publicLinks } from './public-links.mjs'
 import { slugify } from './slugify.mjs'
 import { articleNumbers, displayTitle, displayTitles, sidebarFolder } from './display-titles.mjs'
@@ -17,11 +19,16 @@ function pageTitle(rel) {
   const text = readFileSync(path.join(root, 'docs', rel), 'utf8')
   return displayTitle((/^#\s+(.+)/m.exec(text)?.[1] || path.posix.basename(rel, '.md')).replaceAll(String.fromCharCode(96), ''))
 }
+const paths = Object.keys(manifest.files)
+const positions = detailPositions(paths, detailChapters)
 function makeSidebar() {
   const tree = {}
-  for (const rel of Object.keys(manifest.files).sort()) {
-    if (!rel.endsWith('.md') || rel === 'index.md' || isExamPath(rel)) continue
-    const parts = rel.split('/')
+  const entries = paths
+    .filter(rel => rel.endsWith('.md') && rel !== 'index.md' && !isExamPath(rel))
+    .map(rel => [positions.get(rel)?.menuPath ?? rel, rel])
+    .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
+  for (const [menuPath, rel] of entries) {
+    const parts = menuPath.split('/')
     let node = tree
     for (const part of parts.slice(0, -1)) node = node[part] ||= {}
     node[parts.at(-1)] = rel
@@ -31,7 +38,7 @@ function makeSidebar() {
       return {
         text: pageTitle(value),
         link: '/' + value.replace(/\.md$/, '.html'),
-        sectionNumber: articleNumbers(value)?.section
+        sectionNumber: positions.get(value)?.section ?? articleNumbers(value)?.section
       }
     }
     const folders = [...parents, name]
@@ -76,6 +83,8 @@ export default defineConfig({
     }
   },
   transformPageData(page) {
+    const detail = positions.get(page.relativePath)
+    if (detail) page.frontmatter.detailNumbers = { chapter: detail.chapter, section: detail.section }
     if (isDeckPath(page.relativePath)) {
       page.frontmatter.layout = 'flashcards'
       page.frontmatter.sidebar = true

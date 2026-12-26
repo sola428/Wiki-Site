@@ -16,8 +16,8 @@ describe('one-way sync', () => {
     fs.mkdirSync(path.join(ROOT, '.local'), { recursive: true })
     base = fs.mkdtempSync(path.join(ROOT, '.local', 'sync-test-'))
     source = path.join(base, 'wiki'); site = path.join(base, 'site-repo')
-    fs.mkdirSync(path.join(source, 'articles'), { recursive: true }); fs.mkdirSync(site)
-    fs.writeFileSync(path.join(site, 'publish.json'), JSON.stringify({ article_roots: ['articles'], reference_roots: ['references'], asset_roots: ['img'], asset_extensions: ['.svg', '.png'], deny_components: ['下書き'], deny_prefixes: ['.', '00_', '90_'], deny_files: ['AGENTS.md'], exclude: [] }))
+    fs.mkdirSync(path.join(source, 'articles'), { recursive: true }); fs.mkdirSync(path.join(site, 'config'), { recursive: true })
+    fs.writeFileSync(path.join(site, 'config/publish.json'), JSON.stringify({ article_roots: ['articles'], reference_roots: ['references'], asset_roots: ['img'], asset_extensions: ['.svg', '.png'], deny_components: ['下書き'], deny_prefixes: ['.', '00_', '90_'], deny_files: ['AGENTS.md'], exclude: [] }))
     write('articles/日本語.md', '# 日本語\n\n![図](../img/図.svg)\n')
     write('img/図.svg', '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"/></svg>')
   })
@@ -98,7 +98,7 @@ describe('one-way sync', () => {
     fs.writeFileSync(path.join(site, 'pages', guide), '# 案内\n\n[方針](detail.md)')
     fs.writeFileSync(path.join(site, 'pages', detail), '# 方針\n\n[本文](日本語.md)')
     fs.writeFileSync(path.join(site, 'pages/articles/unlisted.md'), '# 未指定')
-    const configPath = path.join(site, 'publish.json'), policy = JSON.parse(fs.readFileSync(configPath))
+    const configPath = path.join(site, 'config/publish.json'), policy = JSON.parse(fs.readFileSync(configPath))
     policy.site_pages = [guide, detail]
     fs.writeFileSync(configPath, JSON.stringify(policy))
     const original = fs.readFileSync(path.join(source, 'articles/日本語.md'))
@@ -112,7 +112,7 @@ describe('one-way sync', () => {
     checkDocs(site)
   })
   test('site-only pages require an allowed Markdown path and an existing local page', () => {
-    const configPath = path.join(site, 'publish.json'), policy = JSON.parse(fs.readFileSync(configPath))
+    const configPath = path.join(site, 'config/publish.json'), policy = JSON.parse(fs.readFileSync(configPath))
     for (const file of ['private/hidden.md', 'articles/00_hidden.md', 'articles/../../outside.md', 'articles/missing.md', 'articles/image.svg']) {
       fs.writeFileSync(configPath, JSON.stringify({ ...policy, site_pages: [file] }))
       assert.throws(sync)
@@ -122,7 +122,7 @@ describe('one-way sync', () => {
     const file = 'articles/guide.md'
     fs.mkdirSync(path.join(site, 'pages/articles'), { recursive: true })
     fs.writeFileSync(path.join(site, 'pages', file), '# 案内\n\n[切れ](missing.md)\n\n<script src="https://example.com/a.js"></script>')
-    const configPath = path.join(site, 'publish.json'), policy = JSON.parse(fs.readFileSync(configPath))
+    const configPath = path.join(site, 'config/publish.json'), policy = JSON.parse(fs.readFileSync(configPath))
     fs.writeFileSync(configPath, JSON.stringify({ ...policy, site_pages: [file] }))
     const report = sync()
     assert.equal(report.missing.length, 1)
@@ -195,6 +195,30 @@ describe('one-way sync', () => {
   test('edited output is detected', () => {
     sync(); fs.writeFileSync(path.join(site, 'docs/articles/日本語.md'), '# 手編集')
     assert.throws(() => checkDocs(site))
+  })
+  test('watching config picks up link corrections and publication changes', async () => {
+    const article = 'articles/日本語.md'
+    const doc = path.join(site, 'docs', article)
+    const policyFile = path.join(site, 'config/publish.json')
+    const waitFor = async condition => {
+      const end = Date.now() + 5000
+      while (!condition() && Date.now() < end) await new Promise(resolve => setTimeout(resolve, 50))
+      assert.ok(condition())
+    }
+    write('articles/another.md', '# Another')
+    write('img/new.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>')
+    sync()
+    const stop = watchSource(source, site)
+    try {
+      const fix = { page: article, from: '../img/図.svg', to: '../img/new.svg' }
+      fs.writeFileSync(path.join(site, 'config/site-links.json'), JSON.stringify([fix]))
+      await waitFor(() => fs.readFileSync(doc, 'utf8').includes(fix.to))
+      const policy = JSON.parse(fs.readFileSync(policyFile, 'utf8'))
+      policy.exclude.push(article)
+      fs.writeFileSync(policyFile, JSON.stringify(policy))
+      await waitFor(() => !fs.existsSync(doc))
+      checkDocs(site)
+    } finally { stop() }
   })
   test('actual filesystem watcher handles saves within 5 seconds', async () => {
     sync()

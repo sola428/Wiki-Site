@@ -16,16 +16,21 @@
 
 | 依頼 | 確認先と変更範囲 |
 | --- | --- |
-| サイトの見た目・動作 | `.vitepress/theme/` の該当するCSS・Vueと必要なテスト。記事の本文・画像を調整して表示を合わせない。 |
+| サイトの見た目・動作 | `.vitepress/theme/` の該当するCSS・Vueと必要なテスト。記事の本文・画像を調整して表示を合わせない。PCでは全体を最大1440pxで中央に置き、外側は白い余白にする。「保存」の右端は本文の右端にそろえる。 |
+| 詳細の章・節 | `config/detail-chapters.json` と `.vitepress/detail-chapters.mjs`。記事の追加・改名時は対応表を更新し、左メニューと記事上部の番号を照合する。 |
 | ホーム・サイト専用の案内 | `pages/` の対象ファイルと `scripts/sync.mjs` の選択条件。原本に由来する記事の修正は原本側で扱う。 |
-| 同期・リンク補正 | `publish.json`、`site-links.json`、`scripts/sync.mjs`。参照を理由に公開範囲を広げず、未公開記事・内部マップ・個人設定を取り込まない。 |
-| 同期状況・配信 | `scripts/status.mjs` と `.github/workflows/pages.yml`。原本への通知は `templates/notify-site.yml` を確認して提案にとどめ、設置は原本側で行う。 |
+| 同期・リンク補正 | `config/publish.json`、`config/site-links.json`、`scripts/sync.mjs`。参照を理由に公開範囲を広げず、未公開記事・内部マップ・個人設定を取り込まない。 |
+| 同期状況・配信 | `scripts/status.mjs` と `.github/workflows/pages.yml`。原本への通知は `資料/templates/notify-site.yml` を確認して提案にとどめ、設置は原本側で行う。 |
+
+HTML・CSSの詳細は、原本側の00系整理マップで確認した基礎との対応を使う。章番号と章名を基礎に合わせ、各章の公開記事に対応表の順で1節から番号を振る。表示のために原本の配置や記事URLを変えない。00系の文書は同期・公開しない。
+
+解析手順・過去の検証記録・通知テンプレートは [資料](./資料/) に置く。そのまま配信するファイルは [public](./public/) に置く。
 
 ## 生成物と復旧用データ
 
 - `docs/` と `sync-manifest.json` は同期処理、`source-state.json` はCIの記録処理で更新する。Gitで管理し、直接編集しない。
 - `.vitepress/.temp/`、`.vitepress/cache/`、`site/`、`node_modules/` はGitへ入れない。生成HTML・CSS・JSを直接修正しない。
-- `.local/` と `運用Wiki/` はGit・公開の対象外。作業ツリーや退避データを含むため一括削除しない。作業ツリーの整理前に未コミット・未追跡・無視対象、統合状況、復旧手段を確認する。
+- `.local/` と `運用Wiki/` はGit・公開の対象外。作業ツリーや退避データを含むため一括削除しない。このPCでの記録先は `運用Wiki/00_運用マップ.md` で確認する。作業ツリーの整理前に未コミット・未追跡・無視対象、統合状況、復旧手段を確認する。
 
 ## 検証と送信
 

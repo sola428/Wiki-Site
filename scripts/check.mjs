@@ -15,7 +15,7 @@ export function allFiles(root) {
 }
 export function checkDocs(root = ROOT) {
   const report = JSON.parse(fs.readFileSync(path.join(root, 'sync-manifest.json'), 'utf8'))
-  const policy = JSON.parse(fs.readFileSync(path.join(root, 'publish.json'), 'utf8'))
+  const policy = JSON.parse(fs.readFileSync(path.join(root, 'config', 'publish.json'), 'utf8'))
   const docs = path.join(root, 'docs'), problems = [...report.missing, ...report.errors]
   const actual = new Set(allFiles(docs).map(f => path.relative(docs, f).split(path.sep).join('/')).filter(f => f !== '.wiki-site-owned'))
   const expected = Object.keys(report.files)
