@@ -5,10 +5,10 @@ import poster from '../media/flashcards-demo.jpg?url'
 
 <template>
   <figure class="study-demo">
-    <video controls playsinline preload="none" :src="video" :poster="poster" aria-label="瞬時に答えが浮かぶ問題は○、数回めくっても自分の感覚になっていない問題は×を選ぶ操作デモ" aria-describedby="study-demo-caption">
+    <video controls playsinline preload="none" :src="video" :poster="poster" aria-label="暗記カードの練習例。前の問題に戻らずに10問を一巡する" aria-describedby="study-demo-caption">
       お使いのブラウザでは動画を再生できません。<a :href="video">デモ動画を開く</a>
     </video>
-    <figcaption id="study-demo-caption">操作例：約34秒・音声なし。瞬時に答えが浮かぶ問題は○、数回めくっても自分の感覚になっていない問題は×を選びます。</figcaption>
+    <figcaption id="study-demo-caption">操作例（24秒・音声なし）。1秒以内に思い出せたら「〇」で次へ。2問目と7問目では、答えを見て1秒隠す練習を3回ずつ行います。</figcaption>
   </figure>
 </template>
 

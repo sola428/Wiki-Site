@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>緑の本</title>
+  <path fill="#287253" d="M18 5h32a6 6 0 0 1 6 6v43a6 6 0 0 1-6 6H18A10 10 0 0 1 8 50V15A10 10 0 0 1 18 5Z"/>
+  <path fill="#1c513c" d="M18 5v38A10 10 0 0 0 8 53V15A10 10 0 0 1 18 5Z"/>
+  <path fill="#f5f4e9" d="M18 45h33v11H18a5.5 5.5 0 0 1 0-11Z"/>
+  <path fill="none" stroke="#b7cbb8" stroke-linecap="round" stroke-width="2" d="M19 50.5h28"/>
+  <path fill="#b9db9e" d="M40 5h9v23l-4.5-3.5L40 28Z"/>
+  <path fill="none" stroke="#edf5e9" stroke-linecap="round" stroke-width="4" d="M25 20h8M25 29h8"/>
+</svg>
