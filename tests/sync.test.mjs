@@ -256,7 +256,10 @@ describe('one-way sync', () => {
     assert.equal(fs.readFileSync(path.join(site, 'docs', demo), 'utf8'), demoHtml)
     assert.doesNotThrow(() => checkDocs(site))
     const renderer = new MarkdownIt().use(publicLinks, report)
-    assert.match(renderer.render(article, { relativePath: 'articles/日本語.md' }), /href="\.\.\/demos\/html-css\/width\.html" target="_self"/)
+    const rendered = renderer.render(article, { relativePath: 'articles/日本語.md' })
+    assert.match(rendered, /href="\.\.\/demos\/html-css\/width\.html" class="demo-link" target="_blank" rel="noopener noreferrer"/)
+    assert.match(rendered, />実演で確認する<\/a>/)
+    assert.match(rendered, /class="unavailable"/)
 
     const out = path.join(site, 'site')
     const builtDemo = path.join(out, demo)
@@ -269,6 +272,17 @@ describe('one-way sync', () => {
     assert.throws(() => checkSite(site), /Missing article link to demo/)
     fs.writeFileSync(builtDemo, '<iframe title="Preview" src="https://example.com"></iframe>')
     assert.throws(() => checkSite(site), /Unexpected active embed/)
+  })
+  test('multiple demos keep distinct names and article links stay in the same tab', () => {
+    const demos = ['demos/width.html', 'demos/height.html']
+    const files = { 'articles/next.md': 'hash', 'demos/width.html': 'hash', 'demos/height.html': 'hash' }
+    const renderer = new MarkdownIt().use(publicLinks, { files, linked_assets: demos })
+    const text = '[幅の比較](../demos/width.html)\n\n[高さの比較](../demos/height.html)\n\n[次へ](next.md)'
+    const html = renderer.render(text, { relativePath: 'articles/box.md' })
+    assert.equal((html.match(/target="_blank"/g) || []).length, 2)
+    assert.match(html, />幅の比較<\/a>/)
+    assert.match(html, />高さの比較<\/a>/)
+    assert.match(html, /<a href="next.md">次へ<\/a>/)
   })
   test('built links, anchors, site prefix and external scripts are checked', () => {
     const out = path.join(site, 'site'); fs.mkdirSync(out)

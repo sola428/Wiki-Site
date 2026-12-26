@@ -14,9 +14,10 @@ export function publicLinks(md, manifest) {
   const demos = new Set(linkedDemos(manifest))
   md.core.ruler.after('inline', 'wiki-public-links', (state) => {
     const page = state.env.relativePath || ''
+    const demoLabels = []
     const walk = (tokens) => {
       const stack = []
-      for (const token of tokens) {
+      for (const [index, token] of tokens.entries()) {
         if (token.type === 'link_open') {
           const target = localTarget(page, token.attrGet('href'))
           const unavailable = Boolean(target && !selected.has(target))
@@ -26,7 +27,12 @@ export function publicLinks(md, manifest) {
             token.nesting = 0
             token.content = '<span class="unavailable" title="この参照先はサイトの公開対象外、または確認中です">'
           } else if (demos.has(target)) {
-            token.attrSet('target', '_self')
+            token.attrJoin('class', 'demo-link')
+            token.attrSet('target', '_blank')
+            token.attrSet('rel', 'noopener noreferrer')
+            token.attrSet('title', '別タブで開く')
+            demoLabels.push(tokens[index + 1]?.type === 'text' && tokens[index + 2]?.type === 'link_close'
+              ? tokens[index + 1] : null)
           }
         } else if (token.type === 'link_close') {
           if (stack.pop()) {
@@ -45,6 +51,8 @@ export function publicLinks(md, manifest) {
       }
     }
     walk(state.tokens)
+    // Keep the original names when a reader needs to choose between demos.
+    if (demoLabels.length === 1 && demoLabels[0]) demoLabels[0].content = '実演で確認する'
   })
 }
 

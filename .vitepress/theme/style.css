@@ -40,6 +40,33 @@
   text-underline-offset: 4px;
 }
 
+.vp-doc a.demo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .6em;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 8px;
+  background: var(--vp-c-brand-1);
+  color: white;
+  font-size: .9375rem;
+  font-weight: 600;
+  line-height: 1.6;
+  text-decoration: none;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+  transition: background-color .15s;
+}
+.vp-doc a.demo-link::before {
+  content: '';
+  flex: none;
+  border-block: .38em solid transparent;
+  border-left: .63em solid currentColor;
+}
+.vp-doc a.demo-link:hover { background: var(--vp-c-brand-2); color: white; }
+.vp-doc a.demo-link:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 3px; }
+
 .animation-player button:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 3px; }
 .animation-player { display: block; margin: 24px auto; }
 .animation-drawing { display: block; }
