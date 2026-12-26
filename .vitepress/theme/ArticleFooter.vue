@@ -146,8 +146,7 @@ const showFooter = computed(
 }
 
 .pager { display: flex; align-items: stretch; min-width: 0; }
-.pager.has-link { border-radius: 8px; }
-.pager.has-link:hover { background: var(--vp-c-brand-soft); }
+.pager.has-link { border-radius: 8px; background: var(--vp-c-brand-soft); }
 .pager-check { display: flex; align-items: center; justify-content: center; flex: 0 0 44px; min-height: 44px; cursor: pointer; }
 .pager-check input { width: 17px; height: 17px; margin: 0; accent-color: var(--vp-c-brand-1); cursor: pointer; }
 .pager-check input:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 3px; }
