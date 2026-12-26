@@ -16,6 +16,9 @@
     "06_画像/02_img/html-css",
     "06_画像/02_img/暗記"
   ],
+  "demo_roots": [
+    "07_実演/html-css"
+  ],
   "asset_extensions": [
     ".svg",
     ".png",

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import manifest from '../sync-manifest.json'
 import detailChapters from '../config/detail-chapters.json'
 import { detailPositions } from './detail-chapters.mjs'
-import { publicLinks } from './public-links.mjs'
+import { linkedDemos, publicLinks } from './public-links.mjs'
 import { slugify } from './slugify.mjs'
 import { articleNumbers, displayTitle, displayTitles, sidebarFolder } from './display-titles.mjs'
 import { animatedImages } from './animated-images.mjs'
@@ -53,6 +53,10 @@ const flattenLinks = items => items.flatMap(item => item.link ? [item.link] : fl
 const firstArticle = flattenLinks(sidebar).find(link => link !== '/')
 const base = process.env.SITE_BASE || '/'
 if (!base.startsWith('/') || !base.endsWith('/')) throw new Error('SITE_BASE must start and end with /')
+const demoFiles = new Map(linkedDemos(manifest).map(rel => [
+  base + rel.split('/').map(encodeURIComponent).join('/'),
+  path.join(root, 'docs', rel)
+]))
 
 export default defineConfig({
   title: 'Web制作・学習Wiki',
@@ -69,6 +73,22 @@ export default defineConfig({
   appearance: false,
   vite: {
     publicDir: path.join(root, 'public'),
+    plugins: [{
+      name: 'wiki-demo-pages',
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          const file = demoFiles.get(req.url?.split('?')[0])
+          if (!file || !['GET', 'HEAD'].includes(req.method)) return next()
+          try {
+            const html = readFileSync(file)
+            res.setHeader('Content-Type', 'text/html; charset=utf-8')
+            res.end(req.method === 'HEAD' ? undefined : html)
+          } catch (error) {
+            next(error)
+          }
+        })
+      }
+    }],
     build: { assetsInlineLimit: 0 },
     // Use the Wiki article tree and omit the unused header menu.
     resolve: {

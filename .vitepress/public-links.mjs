@@ -11,6 +11,7 @@ export function localTarget(page, url) {
 
 export function publicLinks(md, manifest) {
   const selected = new Set(Object.keys(manifest.files))
+  const demos = new Set(linkedDemos(manifest))
   md.core.ruler.after('inline', 'wiki-public-links', (state) => {
     const page = state.env.relativePath || ''
     const walk = (tokens) => {
@@ -24,6 +25,8 @@ export function publicLinks(md, manifest) {
             token.type = 'html_inline'
             token.nesting = 0
             token.content = '<span class="unavailable" title="この参照先はサイトの公開対象外、または確認中です">'
+          } else if (demos.has(target)) {
+            token.attrSet('target', '_self')
           }
         } else if (token.type === 'link_close') {
           if (stack.pop()) {
@@ -43,4 +46,8 @@ export function publicLinks(md, manifest) {
     }
     walk(state.tokens)
   })
+}
+
+export function linkedDemos(manifest) {
+  return (manifest.linked_assets || []).filter(rel => path.posix.extname(rel).toLowerCase() === '.html')
 }

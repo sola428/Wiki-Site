@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { parse } from 'parse5'
-import { ROOT, allowed, digest, inside, safePath, walkHtml } from './sync.mjs'
+import { ROOT, allowed, allowedDemo, digest, inside, safePath, walkHtml } from './sync.mjs'
 
 export function allFiles(root) {
   const files = []
@@ -19,9 +19,14 @@ export function checkDocs(root = ROOT) {
   const docs = path.join(root, 'docs'), problems = [...report.missing, ...report.errors]
   const actual = new Set(allFiles(docs).map(f => path.relative(docs, f).split(path.sep).join('/')).filter(f => f !== '.wiki-site-owned'))
   const expected = Object.keys(report.files)
+  const linkedAssets = new Set(report.linked_assets)
   for (const rel of actual) if (!Object.hasOwn(report.files, rel)) problems.push('Unexpected docs file: ' + rel)
   for (const rel of expected) {
-    if (rel !== 'index.md' && !allowed(rel, rel.endsWith('.md') ? [...policy.article_roots, ...policy.reference_roots] : policy.asset_roots, policy)) problems.push('Out of allowlist: ' + rel)
+    const roots = rel.endsWith('.md') ? [...policy.article_roots, ...policy.reference_roots] : policy.asset_roots
+    const inScope = rel.toLowerCase().endsWith('.html')
+      ? linkedAssets.has(rel) && allowedDemo(rel, policy)
+      : allowed(rel, roots, policy)
+    if (rel !== 'index.md' && !inScope) problems.push('Out of allowlist: ' + rel)
     const file = safePath(docs, rel)
     if (!actual.has(rel) || digest(fs.readFileSync(file)) !== report.files[rel]) problems.push('Edited or missing generated file: ' + rel)
   }
@@ -29,31 +34,39 @@ export function checkDocs(root = ROOT) {
   console.log('Publication scope OK: ' + report.article_count + ' articles, ' + report.asset_count + ' assets, ' + report.corrections.length + ' site-only link corrections')
   return report
 }
-export function inspectPage(html) {
+export function inspectPage(html, { demo = false } = {}) {
   const ids = new Set(), refs = [], issues = []
   walkHtml(parse(html), (node, a) => {
     if (a.id) ids.add(a.id)
     for (const key of ['href', 'src', 'data', 'poster']) if (a[key]) refs.push({ tag: node.tagName, key, ref: a[key] })
-    if (['iframe', 'object', 'embed'].includes(node.tagName) || Object.keys(a).some(k => k.startsWith('on'))) issues.push('Unexpected active embed: ' + node.tagName)
+    const demoFrame = demo && node.tagName === 'iframe' && !Object.hasOwn(a, 'src') && !Object.hasOwn(a, 'srcdoc')
+    if ((!demoFrame && ['iframe', 'object', 'embed'].includes(node.tagName)) || Object.keys(a).some(k => k.startsWith('on'))) issues.push('Unexpected active embed: ' + node.tagName)
   })
   return { ids, refs, issues }
 }
 export function checkSite(root = ROOT, base = process.env.SITE_BASE || '/') {
   const site = path.join(root, 'site')
   if (!fs.existsSync(path.join(site, 'index.html'))) throw new Error('Build first: site/index.html missing')
+  const manifestFile = path.join(root, 'sync-manifest.json')
+  const manifest = fs.existsSync(manifestFile) ? JSON.parse(fs.readFileSync(manifestFile, 'utf8')) : {}
+  const policy = JSON.parse(fs.readFileSync(path.join(root, 'config', 'publish.json'), 'utf8'))
+  const demos = new Set((manifest.linked_assets || []).filter(rel => allowedDemo(rel, policy)))
+  const unlinkedDemos = new Set(demos)
   const paths = allFiles(site), pages = new Map(), problems = [], targets = new Map()
   const relative = f => path.relative(site, f).split(path.sep).join('/')
   for (const file of paths.filter(f => f.endsWith('.html'))) {
-    const page = inspectPage(fs.readFileSync(file, 'utf8'))
-    pages.set(relative(file), page)
-    problems.push(...page.issues.map(x => relative(file) + ': ' + x))
+    const rel = relative(file)
+    const page = inspectPage(fs.readFileSync(file, 'utf8'), { demo: demos.has(rel) })
+    pages.set(rel, page)
+    problems.push(...page.issues.map(x => rel + ': ' + x))
   }
   let count = 0
   for (const [rel, page] of pages) {
     for (const { tag, key, ref } of page.refs) {
       if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(ref)) {
         const googleTag = tag === 'script' && key === 'src' && ref === 'https://www.googletagmanager.com/gtm.js?id=GTM-MHTPSCW9'
-        if (!googleTag && (tag !== 'a' || !/^https?:|^mailto:/i.test(ref))) problems.push(rel + ': external resource or unsupported scheme: ' + ref.slice(0, 180))
+        const demoImage = demos.has(rel) && tag === 'img' && key === 'src' && /^data:image\/svg\+xml[,;]/i.test(ref)
+        if (!googleTag && !demoImage && (tag !== 'a' || !/^https?:|^mailto:/i.test(ref))) problems.push(rel + ': external resource or unsupported scheme: ' + ref.slice(0, 180))
         continue
       }
       const u = new URL(ref, 'https://local.invalid' + base + rel)
@@ -66,11 +79,13 @@ export function checkSite(root = ROOT, base = process.env.SITE_BASE || '/') {
         targets.set(route, { exists: inside(file, site) && fs.existsSync(file) && fs.statSync(file).isFile(), normalized: relative(file) })
       }
       const target = targets.get(route)
+      if (tag === 'a' && key === 'href' && !demos.has(rel)) unlinkedDemos.delete(target.normalized)
       if (!target.exists) problems.push(rel + ': missing built target: ' + ref)
       else if (u.hash && pages.has(target.normalized) && !pages.get(target.normalized).ids.has(decodeURIComponent(u.hash.slice(1)))) problems.push(rel + ': missing built anchor: ' + ref)
       count++
     }
   }
+  for (const rel of unlinkedDemos) problems.push('Missing article link to demo: ' + rel)
   for (const file of paths.filter(f => f.endsWith('.css'))) {
     const css = fs.readFileSync(file, 'utf8')
     if (/@import|url\(\s*["']?(?:https?:|\/\/)/i.test(css)) problems.push(relative(file) + ': external CSS resource')

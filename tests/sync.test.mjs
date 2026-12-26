@@ -238,6 +238,38 @@ describe('one-way sync', () => {
     assert.ok(!html.includes('href="../private/秘密.md"'))
     assert.ok(html.includes('class="unavailable"'))
   })
+  test('linked HTML demos keep an active article link and publish as standalone pages', () => {
+    const config = path.join(site, 'config/publish.json')
+    const policy = JSON.parse(fs.readFileSync(config, 'utf8'))
+    fs.writeFileSync(config, JSON.stringify({ ...policy, demo_roots: ['demos/html-css'] }))
+    const demo = 'demos/html-css/width.html'
+    const demoHtml = '<iframe title="Preview"></iframe><img src="data:image/svg+xml,%3Csvg%2F%3E"><script>document.title = "Demo"</script>'
+    write(demo, demoHtml)
+    write('demos/html-css/unlinked.html', '<h1>Unlinked draft</h1>')
+    write('private/internal.html', '<h1>Private</h1>')
+    const article = '[実演](../demos/html-css/width.html) [非公開](../private/internal.html)'
+    write('articles/日本語.md', article)
+
+    const report = sync()
+    assert.deepEqual(report.linked_assets, [demo])
+    assert.deepEqual(Object.keys(report.files).filter(rel => rel.endsWith('.html')), [demo])
+    assert.equal(fs.readFileSync(path.join(site, 'docs', demo), 'utf8'), demoHtml)
+    assert.doesNotThrow(() => checkDocs(site))
+    const renderer = new MarkdownIt().use(publicLinks, report)
+    assert.match(renderer.render(article, { relativePath: 'articles/日本語.md' }), /href="\.\.\/demos\/html-css\/width\.html" target="_self"/)
+
+    const out = path.join(site, 'site')
+    const builtDemo = path.join(out, demo)
+    fs.mkdirSync(path.dirname(builtDemo), { recursive: true })
+    fs.writeFileSync(path.join(out, 'index.html'), '<a href="demos/html-css/width.html">実演</a>')
+    assert.throws(() => checkSite(site), /missing built target/)
+    fs.writeFileSync(builtDemo, demoHtml)
+    assert.equal(checkSite(site).pages, 2)
+    fs.writeFileSync(path.join(out, 'index.html'), '<span class="unavailable">実演</span>')
+    assert.throws(() => checkSite(site), /Missing article link to demo/)
+    fs.writeFileSync(builtDemo, '<iframe title="Preview" src="https://example.com"></iframe>')
+    assert.throws(() => checkSite(site), /Unexpected active embed/)
+  })
   test('built links, anchors, site prefix and external scripts are checked', () => {
     const out = path.join(site, 'site'); fs.mkdirSync(out)
     fs.writeFileSync(path.join(out, 'app.js'), '')

@@ -32,6 +32,7 @@ export function blocked(rel, policy) {
     || policy.exclude.some(x => rel === x || rel.startsWith(x.replace(/\/$/, '') + '/'))
 }
 export const allowed = (rel, roots, policy) => !blocked(rel, policy) && roots.some(x => rel.startsWith(x.replace(/\/$/, '') + '/'))
+export const allowedDemo = (rel, policy) => path.posix.extname(rel).toLowerCase() === '.html' && allowed(rel, policy.demo_roots || [], policy)
 function embeddedPng(tag, value) {
   if (tag !== 'image') return false
   const match = /^data:image\/png;base64,((?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?)$/i.exec(value)
@@ -106,6 +107,7 @@ export function synchronize(sourceInput, rootInput = ROOT, { quiet = false } = {
   if (exists(docs) && fs.readdirSync(docs).length && !exists(marker)) throw new Error('Unmanaged docs directory; refusing overwrite')
   const policy = JSON.parse(fs.readFileSync(path.join(root, 'config', 'publish.json'), 'utf8'))
   for (const key of ['article_roots', 'reference_roots', 'asset_roots']) for (const rel of policy[key]) safePath(source, rel)
+  for (const rel of policy.demo_roots || []) safePath(source, rel)
   const overrideFile = path.join(root, 'config', 'site-links.json')
   const overrides = exists(overrideFile) ? JSON.parse(fs.readFileSync(overrideFile, 'utf8')) : []
   const corrections = [], files = new Map(), missing = [], excluded = [], external = [], errors = [], linkedAssets = new Set()
@@ -155,6 +157,9 @@ export function synchronize(sourceInput, rootInput = ROOT, { quiet = false } = {
       } else if (policy.asset_extensions.includes(suffix) && allowed(target, policy.asset_roots, policy)) {
         files.set(target, fs.readFileSync(full))
         if (!embed) linkedAssets.add(target)
+      } else if (!embed && allowedDemo(target, policy)) {
+        files.set(target, fs.readFileSync(full))
+        linkedAssets.add(target)
       }
       else excluded.push({ page, target, url })
     }
