@@ -19,6 +19,7 @@
 | サイトの見た目・動作 | `.vitepress/theme/` の該当するCSS・Vueと必要なテスト。記事の本文・画像を調整して表示を合わせない。PCでは全体を最大1440pxで中央に置き、外側は白い余白にする。「保存」の右端は本文の右端にそろえる。 |
 | 詳細の章・節 | `config/detail-chapters.json` と `.vitepress/detail-chapters.mjs`。記事の追加・改名時は対応表を更新し、左メニューと記事上部の番号を照合する。 |
 | ホーム・サイト専用の案内 | `pages/` の対象ファイルと `scripts/sync.mjs` の選択条件。原本に由来する記事の修正は原本側で扱う。 |
+| 実演デモの掲載 | 公開記事からリンクしている実演デモも、動作に必要な CSS・JavaScript・画像と一緒にサイトに載せる。公開記事のリンクからデモを開き、操作できることを確認する。 |
 | 同期・リンク補正 | `config/publish.json`、`config/site-links.json`、`scripts/sync.mjs`。参照を理由に公開範囲を広げず、未公開記事・内部マップ・個人設定を取り込まない。 |
 | 同期状況・配信 | `scripts/status.mjs` と `.github/workflows/pages.yml`。原本への通知は `資料/templates/notify-site.yml` を確認して提案にとどめ、設置は原本側で行う。 |
 
