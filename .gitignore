@@ -1,6 +1,7 @@
 node_modules/
 site/
 .vitepress/cache/
+/.vitepress/.temp/
 .local/
 運用Wiki/
 source/

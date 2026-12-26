@@ -10,15 +10,27 @@
 - Flashcardsへはアクセスせず、原本参照先や同期先にも指定しない。Flashcardsのシステムの確認・コピーが必要な場合は原本側の作業へ依頼する。
 - 教材・問題・画像・チャンクの内容や対応表・学習履歴・生成物・同期状態・履歴保存キー・計測先・公開先・Git送信先をFlashcardsと共通化しない。システムの移植でも、移植先の個別データや設定を上書きしない。
 
-## サイトの管理
+## 作業に応じて確認する場所
 
-- このリポジトリはサイト生成・同期・テーマ・公開設定を管理する。
-- 原本Wikiは読み取り専用とし、変更が必要な場合は原本側の作業として扱う。
-- 原本への通知YAMLはtemplates/notify-site.ymlを確認して提案する。実際の設置は原本側の作業として行う。
-- docs/とsync-manifest.jsonはscripts/sync.mjsの出力。直接修正せず、publish.json・site-links.json・同期処理を編集する。
-- 許可範囲を参照追跡で越えない。未公開記事・内部マップ・個人設定を自動で取り込まない。
-- site/・node_modules/・.vitepress/cache/・.local/はGitへ入れない。生成HTMLを直接編集しない。
-- 変更後はnpm test、npm run build、git diff --checkを実行する。ブラウザーの目視確認と静的検査を区別する。
+上の境界と依頼範囲を確認し、該当する行から着手する。手順は[README](./README.md)を参照する。記事本文はユーザーが読むよう指定した範囲だけ確認する。
+
+| 依頼 | 確認先と変更範囲 |
+| --- | --- |
+| サイトの見た目・動作 | `.vitepress/theme/` の該当するCSS・Vueと必要なテスト。記事の本文・画像を調整して表示を合わせない。 |
+| ホーム・サイト専用の案内 | `pages/` の対象ファイルと `scripts/sync.mjs` の選択条件。原本に由来する記事の修正は原本側で扱う。 |
+| 同期・リンク補正 | `publish.json`、`site-links.json`、`scripts/sync.mjs`。参照を理由に公開範囲を広げず、未公開記事・内部マップ・個人設定を取り込まない。 |
+| 同期状況・配信 | `scripts/status.mjs` と `.github/workflows/pages.yml`。原本への通知は `templates/notify-site.yml` を確認して提案にとどめ、設置は原本側で行う。 |
+
+## 生成物と復旧用データ
+
+- `docs/` と `sync-manifest.json` は同期処理、`source-state.json` はCIの記録処理で更新する。Gitで管理し、直接編集しない。
+- `.vitepress/.temp/`、`.vitepress/cache/`、`site/`、`node_modules/` はGitへ入れない。生成HTML・CSS・JSを直接修正しない。
+- `.local/` と `運用Wiki/` はGit・公開の対象外。作業ツリーや退避データを含むため一括削除しない。作業ツリーの整理前に未コミット・未追跡・無視対象、統合状況、復旧手段を確認する。
+
+## 検証と送信
+
+- 変更後は `npm test`、`npm run build`、`git diff --check` を実行する。ステージ済みなら `git diff --cached --check` も確認する。通常ビルドは同期を伴うため、既存の差分を保護する。WindowsのPowerShellでは `npm.cmd` を使う。
+- 静的検査、ブラウザーの目視、原本の同期、GitHubへの送信、対象コミットのCloudflare Pages配信を区別して報告する。
 - Gitのコミットメッセージを作成するときは、必ず `m` スキルを使う。「プッシュして」とだけ依頼された場合も、新しいコミットを作るときは同スキルの書式・文体と対象範囲の確認手順に従う。
 - GitHubへのpush・公開・Secretや権限の設定は承認後に行う。
 - サイト生成・同期・監視・検査はVitePressとNode.jsで実装する。Python依存を追加しない。
