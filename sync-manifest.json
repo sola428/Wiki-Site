@@ -1,10 +1,10 @@
 {
   "version": 1,
   "article_count": 233,
-  "asset_count": 180,
+  "asset_count": 181,
   "files": {
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/01_widthが箱ごとに決まる流れ.md": "73212effcf66145620b70b7020e59cde2749f42a0fbc9dfaa57eb9803cb3f588",
-    "01_導入/01_HTML・CSS/05_ボックスとdisplay/02_marginとpaddingの違い.md": "5ad9df37fbe0016d5fef31ab8f389cc64336f6334f1761766802c7ab3257b304",
+    "01_導入/01_HTML・CSS/05_ボックスとdisplay/02_marginとpaddingの違い.md": "180a273aa246f5dabae6abd83da4e402edba3bfd38aa4f6f6efd34798edce637",
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/03_兄弟要素のマージン相殺.md": "f5f2ab4a8147714b7582ef634787a7c7f8dfca8fd2c95a2c7613516d9e46d859",
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/04_親子要素のマージン相殺.md": "00e6bc62c5b516493da8a1a3de287b0d105d6428134c8f7d18fc944a6a4529b0",
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/05_borderがあると親子のマージン相殺は起こらない.md": "b0f18b80e58d5359ebe12d342b3f178109543ec83a2d60bc4a17305a3fb1cac7",
@@ -389,6 +389,7 @@
     "06_画像/02_img/暗記/ITパスポート/09_09_01_ITP-083_主キーと外部キー.svg": "dd36d659f5451bbee261803ac49918be401faeb8798545ee2cbcbcb1333febb2",
     "06_画像/02_img/暗記/ITパスポート/09_09_01_ITP-096_公開鍵暗号と電子署名.svg": "65fd7e1782a6c9d24fed9b4489ed8c1c63a3fb87cdf01b0e7ab762e5dd64b3ca",
     "07_実演/html-css/01_05_01_width-flow.html": "0e8bac0f2068934c67c30735fda0df09bb540dcbd022c9eb6678a3b0565789e5",
+    "07_実演/html-css/01_05_02_margin-padding.html": "b5548c5ae4f8231fcce06d0e30b506796e39fe209cd4e5ca45d064c293a2fd1d",
     "07_実演/html-css/02_05_05_blockification.html": "7fcb2d956621de6e6ea7fbc2c35fd1d67e6ef2e79c599990478964891a710075",
     "07_実演/html-css/02_08_07_anchor-inline.html": "b8435b553e7aa38d89fe051d40abe17d127a69bce820558c9ab5446646de21e9",
     "07_実演/html-css/02_09_02_fixed-size.html": "e3115370e5fdcb7d879964a2ff17765f8e59e06a9c8a8e1c9e970e9b478cf77a",
@@ -440,6 +441,7 @@
     "06_画像/02_img/html-css/03_01_10_flowとflow-rootの境界.svg",
     "06_画像/02_img/html-css/03_01_10_親子のmargin相殺とflow-root.svg",
     "07_実演/html-css/01_05_01_width-flow.html",
+    "07_実演/html-css/01_05_02_margin-padding.html",
     "07_実演/html-css/02_05_05_blockification.html",
     "07_実演/html-css/02_08_07_anchor-inline.html",
     "07_実演/html-css/02_09_02_fixed-size.html",
