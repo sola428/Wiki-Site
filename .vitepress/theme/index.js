@@ -1,4 +1,4 @@
-import { h, nextTick } from 'vue'
+import { defineAsyncComponent, h, nextTick } from 'vue'
 import { inBrowser, useData } from 'vitepress'
 import { attachAnalytics } from '../analytics.mjs'
 import AnalyticsConsent from './AnalyticsConsent.vue'
@@ -12,14 +12,20 @@ import SidebarLayout from './SidebarLayout.vue'
 import './style.css'
 import './layout.css'
 
+const Workbook = defineAsyncComponent(() => import('./Workbook.vue'))
+
 export default {
   extends: DefaultTheme,
   Layout: {
     setup() {
       const { frontmatter } = useData()
-      return () => h(SidebarLayout, { class: { 'wiki-flashcards': frontmatter.value.layout === 'flashcards' } }, {
-        [frontmatter.value.layout === 'flashcards' ? 'layout-bottom' : 'doc-after']: () => h(AnalyticsConsent)
-      })
+      return () => {
+        const layout = frontmatter.value.layout
+        const slot = ['flashcards', 'workbook'].includes(layout) ? 'layout-bottom' : 'doc-after'
+        return h(SidebarLayout, { class: { 'wiki-flashcards': layout === 'flashcards', 'wiki-workbook': layout === 'workbook' } }, {
+          [slot]: () => h(AnalyticsConsent)
+        })
+      }
     }
   },
   enhanceApp({ app, router }) {
@@ -27,6 +33,7 @@ export default {
 
     app.component('AnimationPlayer', AnimationPlayer)
     app.component('flashcards', Flashcards)
+    app.component('workbook', Workbook)
     app.component('LearnedCards', LearnedCards)
     app.component('StudyDemo', StudyDemo)
     app.component('WikiProgress', WikiProgress)

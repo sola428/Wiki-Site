@@ -79,8 +79,8 @@ function renderAnswer(renderer, source, env) {
   return renderer.renderer.render(tokens, renderer.options, env)
 }
 
-export function buildDecks(documents, manifest, base = '/') {
-  const ids = new Set(), selected = new Set(Object.keys(manifest.files))
+export function studyRenderer(manifest, base = '/') {
+  const selected = new Set(Object.keys(manifest.files))
   const renderer = new MarkdownIt({ html: false }).use(publicLinks, manifest)
   const originalOpen = renderer.renderer.rules.link_open || ((tokens, i, opts, env, self) => self.renderToken(tokens, i, opts))
   renderer.renderer.rules.link_open = (tokens, i, options, env, self) => {
@@ -99,6 +99,12 @@ export function buildDecks(documents, manifest, base = '/') {
     if (target && selected.has(target)) token.attrSet('src', base + target.split('/').map(encodeURIComponent).join('/'))
     return originalImage(tokens, i, options, env, self)
   }
+  return renderer
+}
+
+export function buildDecks(documents, manifest, base = '/') {
+  const ids = new Set(), selected = new Set(Object.keys(manifest.files))
+  const renderer = studyRenderer(manifest, base)
   const decks = documents.filter(doc => isDeckPath(doc.path) && selected.has(doc.path)).map(doc => parseDeck(doc.source, doc.path))
   const byId = new Map()
   for (const deck of decks) for (const card of deck.cards) {
@@ -117,10 +123,10 @@ export function buildDecks(documents, manifest, base = '/') {
   }) }))
 }
 
-export function deckAssets(documents, manifest) {
+export function deckAssets(documents, manifest, accepts = isDeckPath) {
   const selected = new Set(Object.keys(manifest.files)), assets = new Set()
   const markdown = new MarkdownIt({ html: false })
-  for (const doc of documents.filter(doc => isDeckPath(doc.path) && selected.has(doc.path))) {
+  for (const doc of documents.filter(doc => accepts(doc.path) && selected.has(doc.path))) {
     const visit = tokens => { for (const token of tokens) {
       if (token.type === 'image') {
         const target = localTarget(doc.path, token.attrGet('src'))

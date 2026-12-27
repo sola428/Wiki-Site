@@ -8,6 +8,12 @@
     "03_詳細/01_HTML・CSS",
     "08_暗記"
   ],
+  "workbook": {
+    "entry": "09_問題集/01_問題集.md",
+    "subjects": {
+      "09_問題集/01_HTML・CSS": "Web制作"
+    }
+  },
   "reference_roots": [
     "04_参照"
   ],

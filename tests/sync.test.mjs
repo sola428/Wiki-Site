@@ -130,6 +130,30 @@ describe('one-way sync', () => {
     assert.throws(() => checkDocs(site))
   })
 
+  test('only named workbook subjects and public chapter files sync, including the first and last chapter', () => {
+    const entry = '09_問題集/01_問題集.md', subject = '09_問題集/01_HTML・CSS'
+    const config = path.join(site, 'config/publish.json')
+    const policy = JSON.parse(fs.readFileSync(config))
+    policy.workbook = { entry, subjects: { [subject]: 'Web制作' } }
+    fs.writeFileSync(config, JSON.stringify(policy))
+    fs.mkdirSync(path.dirname(path.join(site, 'pages', entry)), { recursive: true })
+    fs.writeFileSync(path.join(site, 'pages', entry), '# 問題集')
+    assert.ok(sync().files[entry])
+    const chapter = subject + '/05_余白.md'
+    write(chapter, '# 余白')
+    const hidden = [subject + '/下書き/05_余白.md', subject + '/memo.md', subject + '/00_内部.md',
+      '09_問題集/02_JS/05_DOM.md', '09_問題集/00_問題集整理マップ.md']
+    for (const file of hidden) write(file, '# 内部')
+    write('articles/link.md', hidden.map(file => '[確認](../' + file + ')').join(' '))
+    const result = sync()
+    assert.ok(result.files[chapter])
+    for (const file of hidden) assert.equal(result.files[file], undefined)
+    checkDocs(site)
+    fs.unlinkSync(path.join(source, chapter))
+    assert.equal(sync().files[chapter], undefined)
+    checkDocs(site)
+  })
+
   test('reference closure cannot bypass the allowlist', () => {
     write('articles/日本語.md', '# 本文\n\n[用語](../references/用語.md)\n\n[秘密](../private/秘密.md)')
     write('references/用語.md', '# 用語'); write('private/秘密.md', '# 秘密')

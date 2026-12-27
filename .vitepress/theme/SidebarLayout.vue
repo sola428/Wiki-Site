@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, provide, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import DefaultTheme from 'vitepress/theme'
 import SiteNavigation from './SiteNavigation.vue'
 import CurrentArticle from './CurrentArticle.vue'
@@ -8,6 +8,7 @@ import { useData, useRoute } from 'vitepress'
 import { createSidebarState } from './sidebar-state.mjs'
 import { articleKey, createArticleUnderstanding, isCheckableArticle, understandingKey, understandingStorageKey } from './article-understanding.mjs'
 
+const SectionCheck = defineAsyncComponent(() => import('./SectionCheck.vue'))
 const menu = createSidebarState()
 const understanding = createArticleUnderstanding({
   getItem: key => window.localStorage.getItem(key),
@@ -106,6 +107,8 @@ onUnmounted(() => {
         <CurrentArticle :parents="current?.parents" />
       </template>
       <template #doc-footer-before>
+        <SectionCheck v-if="checkable && frontmatter.sectionChecks?.length" :key="page.relativePath"
+          :questions="frontmatter.sectionChecks" />
         <button v-if="checkable" type="button" class="article-complete" :aria-pressed="checked"
           aria-label="この記事を理解した" @click="understanding.setChecked(current.key, !checked)">
           {{ checked ? '理解済み' : '理解した' }}

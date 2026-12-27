@@ -266,6 +266,7 @@ body:has(.article-finder[open]) { overflow: hidden; }
   .article-crumbs span + span::before { margin: 0 .5em; }
 }
 @media (max-height: 464px) { .sidebar-progress { display: none; } }
+.wiki-workbook .analytics-preferences,
 .wiki-flashcards .analytics-preferences { width: 100%; max-width: 55rem; margin: 0 auto; padding: 12px var(--wiki-header-gap) 24px; }
 html:not(.wiki-card-only) .wiki-flashcards .VPFooter.has-sidebar { display: block; }
 .wiki-card-only .site-navigation, .wiki-card-only .wiki-site-sidebar { display: none; }

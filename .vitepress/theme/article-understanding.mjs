@@ -14,7 +14,7 @@ export function articleKey(link) {
 
 export function isCheckableArticle(link) {
   const key = articleKey(link)
-  return !!key && !['04_参照', '08_暗記'].includes(key.split('/')[0])
+  return !!key && !['04_参照', '08_暗記', '09_問題集'].includes(key.split('/')[0])
 }
 
 export function createArticleUnderstanding(storage) {

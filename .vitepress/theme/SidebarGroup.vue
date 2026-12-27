@@ -8,7 +8,8 @@ defineEmits(['saved'])
 const understanding = inject(understandingKey)
 const home = computed(() => props.items.find(item => item.link === '/'))
 const study = computed(() => props.items.find(item => item.text === '暗記' && item.items))
-const chapters = computed(() => props.items.filter(item => item !== home.value && item !== study.value))
+const exercises = computed(() => props.items.find(item => item.text === '問題集'))
+const chapters = computed(() => props.items.filter(item => item !== home.value && item !== study.value && item !== exercises.value))
 </script>
 <template>
   <div class="chapter-sidebar">
@@ -17,6 +18,7 @@ const chapters = computed(() => props.items.filter(item => item !== home.value &
       保存した記事 <span>{{ savedCount }}</span>
     </button>
     <SidebarEntry v-if="study" :item="study" />
+    <SidebarEntry v-if="exercises" :item="exercises" />
     <div class="sidebar-toolbar">
       <strong class="sidebar-heading">記事一覧</strong>
       <span class="sidebar-check-hint">理解した記事にチェック</span>

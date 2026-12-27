@@ -7,6 +7,8 @@ import { readFileSync, mkdirSync, copyFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import manifest from '../sync-manifest.json'
+import policy from '../config/publish.json'
+import { articleChecks, buildWorkbook } from './workbook.mjs'
 import detailChapters from '../config/detail-chapters.json'
 import { detailPositions } from './detail-chapters.mjs'
 import { linkedDemos, publicLinks } from './public-links.mjs'
@@ -43,6 +45,14 @@ function makeSidebar() {
     }
     const folders = [...parents, name]
     const items = visit(value, folders)
+    if (name === '09_問題集') {
+      if (items.length === 1) return items[0]
+      const entry = items.findIndex(item => item.link === '/' + policy.workbook.entry.replace(/\.md$/, '.html'))
+      if (entry >= 0) {
+        const [index] = items.splice(entry, 1)
+        items.unshift({ ...index, text: '問題集一覧' })
+      }
+    }
     if (name === '08_暗記') items.push(...examEntries(Object.keys(manifest.files)))
     return { ...sidebarFolder(folders), collapsed: true, items }
   })
@@ -53,6 +63,9 @@ const flattenLinks = items => items.flatMap(item => item.link ? [item.link] : fl
 const firstArticle = flattenLinks(sidebar).find(link => link !== '/')
 const base = process.env.SITE_BASE || '/'
 if (!base.startsWith('/') || !base.endsWith('/')) throw new Error('SITE_BASE must start and end with /')
+const workbook = buildWorkbook(manifest, policy.workbook, base,
+  rel => readFileSync(path.join(root, 'docs', rel), 'utf8'))
+const checks = articleChecks(workbook, manifest)
 const demoFiles = new Map(linkedDemos(manifest).map(rel => [
   base + rel.split('/').map(encodeURIComponent).join('/'),
   path.join(root, 'docs', rel)
@@ -103,8 +116,13 @@ export default defineConfig({
     }
   },
   transformPageData(page) {
+    if (checks.has(page.relativePath)) page.frontmatter.sectionChecks = checks.get(page.relativePath)
     const detail = positions.get(page.relativePath)
     if (detail) page.frontmatter.detailNumbers = { chapter: detail.chapter, section: detail.section }
+    if (workbook.has(page.relativePath)) {
+      page.frontmatter = { layout: 'workbook', sidebar: true, outline: false, ...workbook.get(page.relativePath) }
+      page.title = page.frontmatter.chapter?.title ?? '問題集'
+    }
     if (isDeckPath(page.relativePath)) {
       page.frontmatter.layout = 'flashcards'
       page.frontmatter.sidebar = true
@@ -119,10 +137,11 @@ export default defineConfig({
   ignoreDeadLinks: false,
   buildEnd(config) {
     writeLegacyRedirect(config.outDir, base)
-    const documents = Object.keys(manifest.files).filter(isDeckPath).map(rel => ({
+    const isStudyPage = rel => isDeckPath(rel) || workbook.has(rel)
+    const documents = Object.keys(manifest.files).filter(isStudyPage).map(rel => ({
       path: rel, source: readFileSync(path.join(root, 'docs', rel), 'utf8')
     }))
-    const assets = new Set([...(manifest.linked_assets || []), ...deckAssets(documents, manifest)])
+    const assets = new Set([...(manifest.linked_assets || []), ...deckAssets(documents, manifest, isStudyPage)])
     for (const rel of assets) {
       const target = path.join(config.outDir, rel)
       mkdirSync(path.dirname(target), { recursive: true })
@@ -134,6 +153,10 @@ export default defineConfig({
     headers: { slugify },
     toc: { slugify },
     config(md) {
+      // Exercise text is rendered separately with raw HTML disabled.
+      md.core.ruler.before('block', 'workbook-page', state => {
+        if (workbook.has(state.env.relativePath)) state.src = '# 問題集'
+      })
       md.use(publicLinks, manifest)
       md.use(displayTitles)
       md.use(animatedImages, manifest, root)

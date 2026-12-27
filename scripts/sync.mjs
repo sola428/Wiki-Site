@@ -32,6 +32,14 @@ export function blocked(rel, policy) {
     || policy.exclude.some(x => rel === x || rel.startsWith(x.replace(/\/$/, '') + '/'))
 }
 export const allowed = (rel, roots, policy) => !blocked(rel, policy) && roots.some(x => rel.startsWith(x.replace(/\/$/, '') + '/'))
+// The index belongs to the site. Only numbered chapter files directly
+// inside configured subjects can come from the source Wiki.
+export function allowedWorkbook(rel, policy) {
+  const workbook = policy.workbook
+  if (!workbook || blocked(rel, policy)) return false
+  return rel === workbook.entry || (Object.hasOwn(workbook.subjects, path.posix.dirname(rel))
+    && /^\d{2}_.+\.md$/.test(path.posix.basename(rel)))
+}
 export const allowedDemo = (rel, policy) => path.posix.extname(rel).toLowerCase() === '.html' && allowed(rel, policy.demo_roots || [], policy)
 function embeddedPng(tag, value) {
   if (tag !== 'image') return false
@@ -128,6 +136,20 @@ export function synchronize(sourceInput, rootInput = ROOT, { quiet = false } = {
   }
   for (const rel of articlePaths(source, root, policy)) files.set(rel, readArticle(rel))
   if (!files.size) throw new Error('No public articles selected; refusing mass deletion')
+  if (policy.workbook) {
+    const { entry, subjects } = policy.workbook
+    if (!allowedWorkbook(entry, policy)) throw new Error('Invalid workbook index: ' + entry)
+    files.set(entry, fs.readFileSync(safePath(root, 'pages/' + entry)))
+    for (const subject of Object.keys(subjects)) {
+      const dir = safePath(source, subject)
+      // Git does not track an empty chapter directory.
+      if (!exists(dir)) continue
+      for (const name of fs.readdirSync(dir).sort()) {
+        const rel = subject + '/' + name
+        if (allowedWorkbook(rel, policy)) files.set(rel, fs.readFileSync(safePath(source, rel)))
+      }
+    }
+  }
   for (const rel of policy.site_pages || []) {
     if (!rel.endsWith('.md') || !allowed(rel, [...policy.article_roots, ...policy.reference_roots], policy)) throw new Error('Site page outside publication policy: ' + rel)
     const file = safePath(root, 'pages/' + rel)
