@@ -60,6 +60,22 @@ function readDiagram(text, choices, correct, reject) {
     expectOne(o => o.area === '内')
     return { type: 'paint', padding: px(inside, 1, 40), margin: px(outside, 1, 40) }
   }
+  if (name === '親子の相殺' && args.length === 3 && ['内外', '指定値'].includes(args[2])) {
+    const [parent, child] = args.slice(0, 2).map(n => px(n, 0, 60))
+    const specified = args[2] === '指定値'
+    const pattern = specified ? /^子 +([0-9]+px) *／ *外側 +([0-9]+px)$/ : /^外側 +([0-9]+px) *／ *内側 +([0-9]+px)$/
+    for (const option of choices) {
+      const parts = pattern.exec(option.text)
+      if (!parts) reject('親子の余白の選択肢を確認してください')
+      const [first, second] = parts.slice(1).map(n => px(n, 0, 120))
+      option.prediction = specified
+        ? { child: first, outside: second, inside: 0 }
+        : { child, outside: first, inside: second }
+    }
+    if (new Set(choices.map(o => JSON.stringify(o.prediction))).size !== 4) reject('親子の予想が重複しています')
+    expectOne(({ prediction: p }) => p.child === child && p.outside === Math.max(parent, child) && p.inside === 0)
+    return { type: 'parent', parent, child, specified }
+  }
   const flex = name === 'ブロックとFlex'
   if ((flex && args.length === 2) || (name === '上下の相殺' && args.length === 4)) {
     const [bottom, ...tops] = args.map(n => px(n, 0, 60))
@@ -91,7 +107,7 @@ function parseQuiz(exercise, fail) {
   if (new Set(choices.map(c => c.text)).size !== 4) reject('選択肢が重複しています')
   const quiz = { choices, correct }
   if (comparison !== undefined) {
-    if (/^(カード間隔|背景色|上下の相殺|ブロックとFlex)\s/.test(comparison)) {
+    if (/^(カード間隔|背景色|上下の相殺|親子の相殺|ブロックとFlex)\s/.test(comparison)) {
       quiz.diagram = readDiagram(comparison, choices, correct, reject)
       return quiz
     }

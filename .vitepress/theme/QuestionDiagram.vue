@@ -1,4 +1,5 @@
 <script setup>
+import ParentMargins from './ParentMargins.vue'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
 const props = defineProps({
@@ -70,7 +71,8 @@ const paint = computed(() => ({
 
 <template>
   <div ref="panel" class="diagram">
-    <template v-if="spec.type === 'gaps'">
+    <ParentMargins v-if="spec.type === 'parent'" :spec="spec" :choice="choice" :graded="graded" />
+    <template v-else-if="spec.type === 'gaps'">
       <div class="line">
         <strong>{{ spec.flex ? '下余白' + spec.bottom + 'px・上余白' + top + 'pxで固定' : '上の箱の下余白は' + spec.bottom + 'pxで固定' }}</strong>
         <button type="button" class="play" @click="playing ? stop() : play()">{{ playing ? '■ 停止' : '▶ 順に見る' }}</button>

@@ -216,3 +216,20 @@ test('gap diagrams validate units, steps and the unique prediction against both 
     assert.throws(() => quizOf(broken), /EX-000003/)
   }
 })
+
+test('parent diagrams distinguish distances from the child declaration', () => {
+  const gaps = illustratedQuiz('親子の相殺 10px 30px 内外', [
+    '外側 10px ／ 内側 30px', '外側 30px ／ 内側 0px', '外側 40px ／ 内側 0px', '外側 0px ／ 内側 30px'
+  ], 'B')
+  const values = illustratedQuiz('親子の相殺 50px 20px 指定値', [
+    '子 50px ／ 外側 50px', '子 20px ／ 外側 70px', '子 20px ／ 外側 20px', '子 20px ／ 外側 50px'
+  ], 'D')
+  assert.deepEqual(quizOf(gaps).diagram, { type: 'parent', parent: 10, child: 30, specified: false })
+  assert.deepEqual(quizOf(gaps).choices[0].prediction, { child: 30, outside: 10, inside: 30 })
+  assert.deepEqual(quizOf(values).choices[3].prediction, { child: 20, outside: 50, inside: 0 })
+  for (const broken of [gaps.replace('10px 30px', '35px 30px'), gaps.replace('内側 30px', '子 30px'),
+    gaps.replace('40px', '121px'), values.replace('50px 20px', '50px 50px'),
+    values.replace('70px', ' 50px'), values.replace('指定値', '距離')]) {
+    assert.throws(() => quizOf(broken), /EX-000003/)
+  }
+})
