@@ -15,17 +15,27 @@ export function useExerciseResults() {
 
   function rate(id, value, toggle = false) {
     const next = toggle && results.value[id] === value ? undefined : value
-    if (next) results.value[id] = next
-    else delete results.value[id]
+    rateMany([id], next)
+  }
+
+  function rateMany(ids, value) {
+    function apply(target) {
+      for (const id of ids) {
+        if (value === 'solved' || value === 'review') target[id] = value
+        else delete target[id]
+      }
+    }
     try {
       const storage = window.localStorage
       const updated = readResults(storage)
-      if (next) updated[id] = next
-      else delete updated[id]
+      apply(updated)
       storage.setItem(workbookKey, JSON.stringify(updated))
       results.value = updated
       notice.value = ''
-    } catch { notice.value = '記録を保存できません。再読み込みまでこの画面で確認できます。' }
+    } catch {
+      apply(results.value)
+      notice.value = '記録を保存できません。再読み込みまでこの画面で確認できます。'
+    }
   }
 
   onMounted(() => {
@@ -33,5 +43,5 @@ export function useExerciseResults() {
     window.addEventListener('storage', restore)
   })
   onUnmounted(() => window.removeEventListener('storage', restore))
-  return { results, notice, rate }
+  return { results, notice, rate, rateMany }
 }

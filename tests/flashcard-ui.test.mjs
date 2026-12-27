@@ -92,6 +92,7 @@ test('card-only mode hides surrounding UI, retains the card controls, and restor
     await Vue.nextTick()
     assert.equal(view.byClass('display-toggle').props['aria-pressed'], false)
     assert.equal(view.byClass('display-toggle').props['aria-label'], '周囲を隠す')
+    assert.equal(view.byClass('display-hint').children[0].text, 'Esc')
     view.byClass('display-toggle').props.onClick()
     await Vue.nextTick()
     assert.equal(view.byClass('display-toggle'),undefined)

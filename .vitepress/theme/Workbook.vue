@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useData, useRouter, withBase } from 'vitepress'
+import ProgressDialog from './ProgressDialog.vue'
 import ChoiceExercise from './ChoiceExercise.vue'
 import { progress, statusLabels } from './workbook-state.mjs'
 import { useExerciseResults } from './use-exercise-results.mjs'
@@ -16,7 +17,16 @@ const purpose = computed(() => subjects.value.find(item => item.dir === subject.
 const choices = computed(() => subjects.value.filter(item => item.purpose === purpose.value))
 const chapters = computed(() => book.value.chapters.filter(item => item.subject === subject.value))
 const ids = computed(() => chapter.value?.ids ?? chapters.value.flatMap(item => item.ids))
-const { results, notice, rate } = useExerciseResults()
+const { results, notice, rate, rateMany } = useExerciseResults()
+const progressDialog = ref()
+const scope = computed(() => chapter.value?.title ?? choices.value.find(item => item.dir === subject.value)?.name)
+const progressItems = computed(() => {
+  const titles = book.value.titles ?? Object.fromEntries(questions.value.map(item => [item.id, item.title]))
+  return (chapter.value ? [chapter.value] : chapters.value).flatMap(group =>
+    group.ids.map((id, i) => ({
+      id, group: group.title, title: (i + 1) + '. ' + titles[id], status: results.value[id] || 'new'
+    })))
+})
 const totals = computed(() => progress(ids.value, results.value))
 const position = ref(0)
 const current = computed(() => questions.value[position.value])
@@ -98,11 +108,13 @@ onUnmounted(() => {
       <p>問題が追加されると、ここから練習できます。</p>
     </div>
     <template v-else>
-      <div class="summary" role="status">
-        <div><strong>達成率 {{ totals.percent }}%</strong><span>{{ totals.solved }} / {{ ids.length }} 問</span></div>
+      <button class="summary" type="button" aria-haspopup="dialog" @click="progressDialog.open()">
+        <span class="summary-top"><strong>達成率 {{ totals.percent }}%</strong><span>{{ totals.solved }} / {{ ids.length }} 問</span></span>
         <progress :value="totals.solved" :max="ids.length" aria-label="解けた問題数" />
-        <p>解けた {{ totals.solved }}　 要復習 {{ totals.review }}　 未挑戦 {{ totals.fresh }}</p>
-      </div>
+        <span>解けた {{ totals.solved }}　 要復習 {{ totals.review }}　 未挑戦 {{ totals.fresh }}</span>
+      </button>
+      <ProgressDialog ref="progressDialog" workbook :scope="scope" :items="progressItems" :notice="notice"
+        @change="rateMany" />
       <p v-if="notice" role="alert">{{ notice }}</p>
       <template v-if="!chapter">
         <h2>章を選んで練習する</h2>
@@ -169,7 +181,7 @@ onUnmounted(() => {
   line-height: 1.75;
   overflow-wrap: anywhere;
 }
-header, nav, .summary > div, .chapter-link, .question-nav {
+header, nav, .summary-top, .chapter-link, .question-nav {
   display: flex; align-items: center; justify-content: space-between; gap: 1rem;
 }
 h1 { font-size: clamp(1.65rem, 3vw, 2.1rem); font-weight: 750; }
@@ -186,8 +198,10 @@ select, .rating button, .chapter-link {
 select { width: 100%; display: block; appearance: auto; margin-top: .28rem; font-size: 1rem; font-weight: 400; text-overflow: ellipsis; }
 select:disabled { color: var(--vp-c-text-2); background: var(--vp-c-bg-soft); }
 .summary, .empty { border-radius: 1rem; padding: 1rem 1.25rem; background: var(--vp-c-brand-soft); }
+.summary { display: block; width: 100%; text-align: left; }
+.summary:hover { box-shadow: inset 0 0 0 1px var(--vp-c-brand-2); }
 .summary strong { color: var(--vp-c-brand-1); font-size: 1.1rem; }
-.summary p, .summary span, .empty p, .chapter-link span { color: var(--vp-c-text-2); font-size: .9rem; }
+.summary span, .empty p, .chapter-link span { color: var(--vp-c-text-2); font-size: .9rem; }
 progress { appearance: none; border: 0; border-radius: 1rem; background: #d3e2d8; display: block; margin: .6rem 0; width: 100%; height: .55rem; accent-color: var(--vp-c-brand-1); }
 progress::-moz-progress-bar { background: var(--vp-c-brand-1); border-radius: 1rem; }
 progress::-webkit-progress-bar { background: #d3e2d8; border-radius: 1rem; }
@@ -229,7 +243,7 @@ nav button:disabled { opacity: .45; cursor: default; }
   .filters { grid-template-columns: 1fr 1fr; gap: .6rem; }
   .filters label:last-child { grid-column: 1 / -1; }
   .summary, .chapter-link { padding: .8rem; }
-  .summary p { font-size: .82rem; }
+  .summary span { font-size: .82rem; }
   .question-nav { gap: .5rem; margin: 1.2rem 0; }
   h2 { font-size: 1.2rem; }
 }

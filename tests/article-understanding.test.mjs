@@ -24,6 +24,23 @@ test('checking and unchecking persist per article without changing other saved d
   assert.deepEqual(JSON.parse(saved.getItem(understandingStorageKey)), { version: 1, articles: ['b.html'] })
 })
 
+test('batch updates write once and reset only the listed lessons', () => {
+  const saved = storage()
+  let writes = 0
+  const checks = createArticleUnderstanding({
+    getItem: saved.getItem, setItem(key, value) { writes++; saved.setItem(key, value) }
+  })
+  saved.setItem(understandingStorageKey, JSON.stringify({ version: 1, articles: ['other.html', '04_参照/a.html'] }))
+  checks.restore()
+  checks.setMany(['a.md', 'b.html', '09_問題集/a.html'], true)
+  assert.equal(writes, 1)
+  assert.equal(checks.isChecked('a.html'), true)
+  assert.equal(checks.isChecked('b.md'), true)
+  checks.setMany(['a.md', 'b.md', '04_参照/a.html'], false)
+  assert.equal(writes, 2)
+  assert.deepEqual(JSON.parse(saved.getItem(understandingStorageKey)).articles, ['04_参照/a.html', 'other.html'])
+})
+
 test('restoring from another tab adds, removes and clears article checks', () => {
   const saved = storage(), first = createArticleUnderstanding(saved), second = createArticleUnderstanding(saved)
   first.setChecked('/a.html', true); second.restore()

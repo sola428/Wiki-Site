@@ -1,4 +1,6 @@
 import { test } from 'node:test'
+import { createRenderer } from 'vue'
+import { useExerciseResults } from '../.vitepress/theme/use-exercise-results.mjs'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { articleChecks, buildWorkbook } from '../.vitepress/workbook.mjs'
@@ -48,6 +50,8 @@ test('workbook parses sections, ignores fenced headings, keeps titles and resolv
   assert.deepEqual(index.chapters.map(ch => ch.ids), [['EX-000001'], ['EX-000003']])
   assert.equal(index.subjects[0].name, 'HTML・CSS')
   assert.equal(index.exercises, undefined)
+  assert.deepEqual(index.titles, { 'EX-000001': '幅を調整', 'EX-000003': '幅を調整' })
+  assert.equal(pages.get(file).titles, undefined)
   const [question] = pages.get(file).exercises
   assert.equal(question.title, '幅を調整')
   assert.match(question.initial, /## EX-000002/)
@@ -73,6 +77,42 @@ test('exercise status is keyed by fixed ID independently of chapters, flashcards
   assert.deepEqual(progress(['EX-000002','EX-000003','EX-000001'], results), { solved: 1, review: 1, fresh: 1, percent: 33 })
   assert.equal(progress([], results).percent, 0)
   assert.throws(() => readResults({ getItem() { return 'invalid' } }))
+})
+
+test('bulk ratings share stored results and only reset the selected questions', () => {
+  const previous = globalThis.window
+  const saved = new Map([[workbookKey, '{"EX-000003":"solved"}']])
+  let writes = 0, history
+  globalThis.window = {
+    addEventListener() {}, removeEventListener() {},
+    localStorage: {
+      getItem: key => saved.get(key),
+      setItem(key, value) { writes++; saved.set(key, value) }
+    }
+  }
+  const renderer = createRenderer({ createComment: () => ({}), insert() {}, remove() {}, nextSibling() {} })
+  const app = renderer.createApp({ setup() { history = useExerciseResults(); return () => null } })
+  try {
+    app.mount({})
+    const ids = ['EX-000001', 'EX-000002']
+    history.rateMany(ids, 'review')
+    assert.equal(writes, 1)
+    assert.equal(progress(ids, history.results.value).review, 2)
+    history.rateMany(ids, 'solved')
+    assert.equal(progress(ids, readResults(window.localStorage)).percent, 100)
+    history.rateMany(ids, 'new')
+    assert.equal(writes, 3)
+    assert.deepEqual(readResults(window.localStorage), { 'EX-000003': 'solved' })
+    assert.deepEqual(history.results.value, { 'EX-000003': 'solved' })
+    window.localStorage.setItem = () => { throw Error('blocked') }
+    history.rateMany(ids, 'review')
+    assert.equal(progress(ids, history.results.value).review, 2)
+    assert.ok(history.notice.value)
+  } finally {
+    app.unmount()
+    if (previous === undefined) delete globalThis.window
+    else globalThis.window = previous
+  }
 })
 
 const quizSource = readFileSync(new URL('fixtures/choice-exercise.md', import.meta.url), 'utf8')

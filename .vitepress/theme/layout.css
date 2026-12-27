@@ -8,7 +8,7 @@
   --wiki-selected-bg: #deece2;
 }
 body:has(.wiki-shell) { min-width: 0; }
-body:has(.article-finder[open]) { overflow: hidden; }
+body:has(.article-finder[open], .progress-dialog[open]) { overflow: hidden; }
 .wiki-shell { --wiki-offset: calc(var(--vp-layout-top-height, 0px) + var(--vp-nav-height)); }
 .wiki-shell .Layout, .site-navigation { max-width: var(--wiki-page-width); margin-inline: auto; }
 .wiki-shell .Layout .VPContent { padding: var(--vp-nav-height) 0 0; min-width: 0; }
@@ -125,7 +125,21 @@ body:has(.article-finder[open]) { overflow: hidden; }
   font-size: .82rem;
   font-variant-numeric: tabular-nums;
 }
-.sidebar-progress div { display: flex; justify-content: space-between; }
+.sidebar-progress:hover { background: var(--vp-c-brand-soft); }
+.wiki-site-sidebar .sidebar-progress:focus-visible { outline-offset: -3px; }
+.sidebar-progress > span { display: flex; align-items: center; gap: .45rem; }
+.sidebar-progress > span > span { margin-left: auto; }
+.sidebar-progress > span::after, .workbook .summary strong::after {
+  content: '';
+  display: inline-block;
+  width: .45rem;
+  height: .45rem;
+  border-top: 1.5px solid currentColor;
+  border-right: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  margin-inline: .1rem;
+}
+.workbook .summary strong::after { margin-left: .65rem; vertical-align: .14em; }
 .sidebar-progress b { color: var(--vp-c-brand-1); }
 .sidebar-progress progress {
   display: block;
@@ -265,7 +279,7 @@ body:has(.article-finder[open]) { overflow: hidden; }
   .article-crumbs { flex-basis: 10rem; }
   .article-crumbs span + span::before { margin: 0 .5em; }
 }
-@media (max-height: 464px) { .sidebar-progress { display: none; } }
+@media (max-height: 464px) { .sidebar-progress { padding-block: .5rem; } }
 .wiki-workbook .analytics-preferences,
 .wiki-flashcards .analytics-preferences { width: 100%; max-width: 55rem; margin: 0 auto; padding: 12px var(--wiki-header-gap) 24px; }
 html:not(.wiki-card-only) .wiki-flashcards .VPFooter.has-sidebar { display: block; }

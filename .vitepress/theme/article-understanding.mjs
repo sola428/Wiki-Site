@@ -32,11 +32,15 @@ export function createArticleUnderstanding(storage) {
       } catch { state.notice = 'チェックを読み込めませんでした。この画面では新しくチェックできます。' }
     },
     isChecked(link) { return state.checked[articleKey(link)] === true },
-    setChecked(link, checked) {
-      const key = articleKey(link)
-      if (!key || typeof checked !== 'boolean') return
-      if (checked) state.checked[key] = true
-      else delete state.checked[key]
+    setChecked(link, checked) { this.setMany([link], checked) },
+    setMany(links, checked) {
+      if (typeof checked !== 'boolean') return
+      const keys = links.filter(isCheckableArticle).map(articleKey)
+      if (!keys.length) return
+      for (const key of keys) {
+        if (checked) state.checked[key] = true
+        else delete state.checked[key]
+      }
       try {
         storage?.setItem(understandingStorageKey, JSON.stringify({ version: 1, articles: Object.keys(state.checked).sort() }))
         state.notice = ''

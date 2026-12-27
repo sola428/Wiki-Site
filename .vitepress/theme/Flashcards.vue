@@ -291,8 +291,9 @@ onUnmounted(() => {
           <div class="question-card">
             <div class="card-display">
               <span class="question-number">{{ reviewCard ? '確認 ' + reviewCard.id : '全' + selectedCards.length + '問中 ' + questionNumber + '問目' }}</span>
-              <button v-if="!cardOnly" type="button" class="display-toggle" :aria-pressed="cardOnly" aria-label="周囲を隠す" title="周囲を隠す" @click="toggleCardOnly">
+              <button v-if="!cardOnly" type="button" class="display-toggle" :aria-pressed="cardOnly" aria-label="周囲を隠す" title="周囲を隠す（Escで戻る）" @click="toggleCardOnly">
                 <span class="display-icon" aria-hidden="true">□</span>
+                <span class="display-hint"><kbd>Esc</kbd>で戻る</span>
               </button>
             </div>
             <div ref="question" class="question" role="group" aria-label="問題。押すと下に答えを表示" :aria-expanded="study.revealed" aria-controls="flashcard-answer" tabindex="0"
@@ -426,8 +427,10 @@ button.phonetic-toggle { min-height: var(--flashcard-input-height); padding: var
 .question-card { padding: var(--flashcard-space-medium); border: 1px solid var(--vp-c-divider); border-radius: var(--flashcard-radius); overflow: hidden; background: var(--vp-c-bg); }
 .card-display { display: flex; align-items: center; justify-content: space-between; gap: var(--flashcard-space-small); }
 .question-number { color: var(--vp-c-text-2); font-size: 14px; }
-button.display-toggle { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; min-height: 44px; padding: var(--flashcard-space-small); border: 0; color: var(--vp-c-brand-1); background: transparent; }
+button.display-toggle { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 7px; min-height: 44px; padding: var(--flashcard-space-small); border: 0; color: var(--vp-c-brand-1); background: transparent; }
 button.display-toggle:hover:not(:disabled) { background: var(--vp-c-bg-soft); }
+.display-hint { font-size: 12px; color: var(--vp-c-text-2); }
+.display-hint kbd { margin-right: 3px; padding: 1px 4px; font: inherit; border: 1px solid var(--vp-c-divider); border-radius: 4px; }
 .display-icon { display: block; font-size: 22px; line-height: 1; }
 .question { display: flex; align-items: center; width: 100%; min-height: 168px; padding: var(--flashcard-space-section) 0; border: 0; border-radius: 0; color: var(--vp-c-text-1); text-align: left; cursor: pointer; -webkit-user-select: text; user-select: text; }
 .prompt { display: block; margin: 0; font-size: clamp(22px, 2.5vw, 24px); font-weight: 600; line-height: 1.7; overflow-wrap: anywhere; }

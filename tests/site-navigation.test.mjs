@@ -13,7 +13,7 @@ const {descriptor}=parse(fs.readFileSync(file,'utf8'))
 const source=compileScript(descriptor,{id:'site-navigation-test',inlineTemplate:true}).content
   .replace(/from (['"])vue\1/g,'from '+vue)
   .replace(/from (['"])vitepress\1/g,'from '+JSON.stringify(mockData))
-  .replace(/from (['"])\.\/ArticleFinder.vue\1/g,'from '+JSON.stringify(moduleUrl('export default "div"')))
+  .replace(/from (['"])\.\/(?:ArticleFinder|ProgressDialog).vue\1/g,'from '+JSON.stringify(moduleUrl('export default "div"')))
   .replace(/from (['"])\.\/SidebarGroup.vue\1/g,'from '+JSON.stringify(group))
   .replace(/from (['"])(\.\/[^'"]+\.mjs)\1/g,(_,q,path)=>'from '+JSON.stringify(new URL(path,file).href))
 const Navigation=(await import(moduleUrl(source))).default
@@ -44,6 +44,7 @@ function mount(current) {
 test('the header saves only published articles and keeps bookmarks separate from understanding',async()=>{
   const view=mount({key:'topic.html',link:'/topic.html',title:'Topic'})
   try{
+    assert.equal(byClass(view.root,'sidebar-progress')[0].props['aria-haspopup'],'dialog')
     assert.equal(byClass(view.root,'wiki-search').length,1)
     assert.equal(all(view.root,n=>n.tag==='img').length,0)
     const save=byClass(view.root,'wiki-bookmark')[0]

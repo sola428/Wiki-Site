@@ -198,12 +198,14 @@ export function buildWorkbook(manifest, policy, base, read) {
     dir, purpose, name: displayTitle(dir.split('/').at(-1))
   }))
   const index = { subjects, chapters, home: '/' + policy.entry.replace(/\.md$/, '.html') }
-  pages.set(policy.entry, index)
+  const titles = {}
+  pages.set(policy.entry, { ...index, titles })
   for (const file of Object.keys(manifest.files).sort()) {
     const subject = subjects.find(item => item.dir === file.slice(0, file.lastIndexOf('/')))
     if (!subject || !file.endsWith('.md')) continue
     const { title, exercises } = parseChapter(read(file), file, ids, renderer)
     const chapter = { title, subject: subject.dir, link: '/' + file.replace(/\.md$/, '.html'), ids: exercises.map(e => e.id) }
+    for (const item of exercises) titles[item.id] = item.title
     chapters.push(chapter)
     pages.set(file, { ...index, chapter, exercises })
   }

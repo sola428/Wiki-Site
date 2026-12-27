@@ -2,6 +2,7 @@
 import { computed, inject, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useData, withBase } from 'vitepress'
 import SidebarGroup from './SidebarGroup.vue'
+import ProgressDialog from './ProgressDialog.vue'
 import ArticleFinder from './ArticleFinder.vue'
 import { isCheckableArticle, understandingKey } from './article-understanding.mjs'
 import { bookmarkKey, readBookmarks } from './article-directory.mjs'
@@ -16,6 +17,14 @@ const title = computed(() => theme.value.siteTitle || site.value.title)
 const understanding = inject(understandingKey, null)
 const lessons = computed(() => props.articles.filter(item => isCheckableArticle(item.key)))
 const completed = computed(() => lessons.value.filter(item => understanding?.isChecked(item.key)).length)
+const progressDialog = ref()
+const progressItems = computed(() => lessons.value.map(item => ({
+  id: item.key, title: item.title, group: item.parents.join(' › '),
+  status: understanding.isChecked(item.key) ? 'solved' : 'new'
+})))
+function updateChecks(keys, status) {
+  understanding.setMany(keys, status === 'solved')
+}
 const button = ref()
 const nav = ref()
 const finder = ref()
@@ -44,20 +53,20 @@ function toggleBookmark(key) {
     notice.value = 'この記事の保存状態は再読み込みまで有効です。'
   }
 }
-async function openFinder(mode) {
+async function openDialog(target, mode) {
   if (props.opened) {
     emit('close')
     await nextTick()
     button.value?.focus()
   }
-  finder.value.open(mode)
+  target.open(mode)
 }
 function shortcut(event) {
   if (event.isComposing || event.defaultPrevented || event.altKey || event.shiftKey) return
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k'
     && !document.documentElement.classList.contains('wiki-card-only')) {
     event.preventDefault()
-    openFinder('search')
+    if (!document.querySelector('.progress-dialog[open]')) openDialog(finder.value, 'search')
   }
 }
 function revealArticle() {
@@ -100,7 +109,7 @@ onUnmounted(() => {
         <a class="site-navigation__title" :href="withBase('/')">{{ title }}</a>
       </div>
       <button class="wiki-search" type="button" aria-label="記事を検索" aria-haspopup="dialog"
-        aria-keyshortcuts="Control+k Meta+k" @click="openFinder('search')">
+        aria-keyshortcuts="Control+k Meta+k" @click="openDialog(finder, 'search')">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
           <circle cx="10.5" cy="10.5" r="7.5" /><path d="m16 16 5 5" />
         </svg>
@@ -128,12 +137,15 @@ onUnmounted(() => {
       </button>
     </div>
     <nav id="VPSidebarNav" ref="nav" aria-label="記事一覧" tabindex="-1" @click="$event.target.closest('a') && $emit('close')">
-      <SidebarGroup :items="items" :saved-count="savedArticles.length" @saved="openFinder('saved')" />
+      <SidebarGroup :items="items" :saved-count="savedArticles.length" @saved="openDialog(finder, 'saved')" />
     </nav>
-    <div v-if="lessons.length" class="sidebar-progress">
-      <div>学習の進捗 <span><b>{{ completed }}</b> / {{ lessons.length }} 記事</span></div>
+    <button v-if="lessons.length" type="button" class="sidebar-progress" aria-haspopup="dialog"
+      @click="openDialog(progressDialog)">
+      <span>学習の進捗 <span><b>{{ completed }}</b> / {{ lessons.length }} 記事</span></span>
       <progress aria-label="理解した記事数" :max="lessons.length" :value="completed" />
-    </div>
+    </button>
   </aside>
+  <ProgressDialog v-if="understanding" ref="progressDialog" :items="progressItems"
+    :notice="understanding.state.notice" @change="updateChecks" />
   <ArticleFinder ref="finder" :articles="articles" :saved="savedArticles" :notice="notice" @remove="toggleBookmark" />
 </template>
