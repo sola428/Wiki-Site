@@ -141,3 +141,38 @@ test('section checks require a four-choice question and a single published learn
   assert.throws(() => sectionIndex(sample.replace('## EX-000001', '## EX-000001\n<!-- 理解度チェック -->')
     .replace(/・\[非公開\].*$/, '')), /EX-000001.*4択/)
 })
+
+function illustratedQuiz(spec, answers, correct) {
+  const options = answers.map((v, i) => '- ' + 'ABCD'[i] + '. ' + v).join('\n')
+  return quizSource.replace(/### 比較表示[\s\S]*?### 解答例/,
+    '### 比較表示\n' + spec + '\n### 選択肢\n' + options + '\n### 正解\n' + correct + '\n### 解答例')
+}
+
+test('card and background diagrams keep each text choice paired with its visual', () => {
+  const cards = illustratedQuiz('カード間隔 30px', [
+    '左のカードの右側に padding を30px', '右のカードの右側に margin を30px',
+    '右のカードの左側に padding を30px', '左のカードの右側に margin を30px'
+  ], 'D')
+  const quiz = quizOf(cards)
+  assert.equal(quiz.diagram.type, 'cards')
+  assert.deepEqual(quiz.choices.map(o => [o.card, o.edge]), [
+    [0, 'paddingRight'], [1, 'marginRight'], [1, 'paddingLeft'], [0, 'marginRight']
+  ])
+  assert.throws(() => quizOf(cards.replace('padding', 'width')), /カード/)
+  const paint = illustratedQuiz('背景色 20px 30px 内 外 両方 なし', ['内側', '外側', '両方', 'なし'], 'A')
+  assert.equal(quizOf(paint).choices[2].area, '両方')
+  assert.throws(() => quizOf(paint.replace('内 外', '外 内')), /正解/)
+  assert.throws(() => quizOf(paint.replace('30px', '70px')), /範囲/)
+})
+test('gap diagrams validate units, steps and the unique prediction against both layout rules', () => {
+  const flex = illustratedQuiz('ブロックとFlex 20px 30px', ['30px → 30px', '50px → 50px', '50px → 30px', '30px → 50px'], 'D')
+  assert.equal(quizOf(flex).diagram.flex, true)
+  assert.deepEqual(quizOf(flex).choices[3].gaps, [30, 50])
+  const basic = illustratedQuiz('上下の相殺 35px 10px 25px 50px',
+    ['45px → 60px → 85px','35px → 35px → 50px','10px → 25px → 50px','35px → 35px → 35px'], 'B')
+  assert.deepEqual(quizOf(basic).diagram.tops,[10,25,50])
+  for (const broken of [flex.replace('20px','21px'), basic.replace('85px','121px'),
+    basic.replace('10px','0px; color: red'), basic.replace('60px → ',''), flex.replace('20px','-1px')]) {
+    assert.throws(() => quizOf(broken), /EX-000003/)
+  }
+})

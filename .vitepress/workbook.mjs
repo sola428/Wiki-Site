@@ -28,6 +28,54 @@ function previewStyle(css, fail) {
   return style
 }
 
+// Read only the supported diagrams. No free-form CSS or HTML from options.
+function readDiagram(text, choices, correct, reject) {
+  const [name, ...args] = text.split(/\s+/)
+  const px = (value, min, max) => {
+    if (!/^(0|[1-9]\d{0,2})px$/.test(value)) reject('寸法は整数のpxで指定してください')
+    const n = parseInt(value, 10)
+    if (n < min || n > max) reject('実演の範囲外です: ' + value)
+    return n
+  }
+  const expectOne = matches => {
+    const answers = choices.filter(matches)
+    if (answers.length !== 1 || answers[0].key !== correct) reject('実演と正解が一致しません')
+  }
+  if (name === 'カード間隔' && args.length === 1) {
+    const size = px(args[0], 1, 40)
+    for (const option of choices) {
+      const parts = /^(左|右)のカードの(左|右)側に (padding|margin) を(\d+px)$/.exec(option.text)
+      if (!parts || parts[4] !== args[0]) reject('カードと辺、余白の種類と寸法を確認してください')
+      const [, card, side, prop] = parts
+      option.card = card === '左' ? 0 : 1
+      option.edge = prop + (side === '左' ? 'Left' : 'Right')
+    }
+    expectOne(o => o.edge === (o.card === 0 ? 'marginRight' : 'marginLeft'))
+    return { type: 'cards', size }
+  }
+  if (name === '背景色' && args.length === 6) {
+    const [inside, outside, ...areas] = args
+    if (!['内', '外', '両方', 'なし'].every(s => areas.includes(s))) reject('背景色の範囲を確認してください')
+    choices.forEach((o, i) => { o.area = areas[i] })
+    expectOne(o => o.area === '内')
+    return { type: 'paint', padding: px(inside, 1, 40), margin: px(outside, 1, 40) }
+  }
+  const flex = name === 'ブロックとFlex'
+  if ((flex && args.length === 2) || (name === '上下の相殺' && args.length === 4)) {
+    const [bottom, ...tops] = args.map(n => px(n, 0, 60))
+    const gaps = tops.map(n => Math.max(bottom, n))
+    if (flex) gaps.push(bottom + tops[0])
+    for (const option of choices) {
+      option.gaps = option.text.split(/\s*→\s*/).map(s => px(s, 0, 120))
+      if (option.gaps.length !== gaps.length) reject('予想する間隔の数を確認してください')
+    }
+    if (new Set(choices.map(o => o.gaps.join())).size !== choices.length) reject('予想する間隔が重複しています')
+    expectOne(o => o.gaps.every((n, i) => n === gaps[i]))
+    return { type: 'gaps', bottom, tops, flex }
+  }
+  reject('実演の種類と条件を確認してください')
+}
+
 function parseQuiz(exercise, fail) {
   const { options, correct, comparison } = exercise
   const reject = reason => fail(exercise.id + ': ' + reason)
@@ -43,6 +91,10 @@ function parseQuiz(exercise, fail) {
   if (new Set(choices.map(c => c.text)).size !== 4) reject('選択肢が重複しています')
   const quiz = { choices, correct }
   if (comparison !== undefined) {
+    if (/^(カード間隔|背景色|上下の相殺|ブロックとFlex)\s/.test(comparison)) {
+      quiz.diagram = readDiagram(comparison, choices, correct, reject)
+      return quiz
+    }
     const before = previewStyle(comparison.replace(/^```css\n([\s\S]+)\n```$/, '$1'), reject)
     const keys = Object.keys(before)
     if (keys.length === 1 && before['justify-content']) quiz.kind = 'flex'

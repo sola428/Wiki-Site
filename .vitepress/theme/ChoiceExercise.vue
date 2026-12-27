@@ -1,4 +1,5 @@
 <script setup>
+import QuestionDiagram from './QuestionDiagram.vue'
 import { computed, ref } from 'vue'
 
 const answer = ref()
@@ -36,7 +37,8 @@ function reset() {
 
 <template>
   <div class="quiz">
-    <div v-if="quiz.kind" class="preview">
+    <QuestionDiagram v-if="quiz.diagram" :spec="quiz.diagram" :choice="choice" :graded="graded" />
+    <div v-else-if="quiz.kind" class="preview">
       <div class="stages">
         <figure v-for="(style, i) in stages" :key="i">
           <figcaption>{{ i === 0 ? '変更前' : '変更後' }}<span v-if="i && choice"> · {{ selected }}</span></figcaption>
