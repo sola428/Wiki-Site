@@ -58,6 +58,12 @@ npm.cmd run dev
 
 `pages/index.md` がホームです。同期対象の記事と同じ相対パスに `pages/` のファイルがあれば、サイトではその内容を優先します。サイト独自に追加するページは `config/publish.json` の `site_pages` と許可範囲を確認します。`pages/` に置いたファイルがすべて公開されるわけではありません。
 
+### ホームの再整備率
+
+原本の同期時に、再整理のファイル一覧と画像一覧（どちらもユーザー用）から概成指定を読み取ります。公開対象と一致するパスだけを重複なく `.vitepress/wiki-progress-status.json` に出力します。集計基準日は同期日（日本時間）です。管理表や更新履歴は公開しません。
+
+分母はホームを除く公開Markdownと公開画像の各総数です。通常の更新・確認記録だけでは概成数は増えません。原本の管理表が見つからない場合や主要な表を認識できない場合は同期を止めます。Cloudflare Pages は原本にアクセスせず、同期済みの集計結果を使います。
+
 ### VS Code での表示
 
 このフォルダを VS Code で開くと、エクスプローラーで `同期状態を確認.cmd` を展開して同期記録2件を、`package.json` を展開して `package-lock.json` を確認できます。
@@ -82,7 +88,7 @@ npm.cmd run dev
 `同期状態を確認.cmd` または `npm.cmd run status` で確認できます。保存先は `.local/同期状態.md` と `.local/sync-status.json` です。レポートの確認日時と対象コミットを見て、どこまで進んだかを判断します。
 
 1. **原本からの通知**　原本側の [通知テンプレート](./資料/templates/notify-site.yml) は、サイト側へ `wiki-updated` を送ります。通知で起動したかは `repository_dispatch` の履歴で確認します。サイトの `main` へのプッシュや手動実行でも同期は始まります。
-2. **GitHub Actionsの同期**　[pages.yml](./.github/workflows/pages.yml) は原本の最新版を読み取り、テスト・同期・ビルド・検査を行います。差分があれば `docs/`、`sync-manifest.json`、`source-state.json` をサイトの `main` に記録します。原本のコミットと同期記録を比較します。
+2. **GitHub Actionsの同期**　[pages.yml](./.github/workflows/pages.yml) は原本の最新版を読み取り、テスト・同期・ビルド・検査を行います。差分があれば `docs/`、`sync-manifest.json`、`source-state.json`、`.vitepress/wiki-progress-status.json` をサイトの `main` に記録します。原本のコミットと同期記録を比較します。
 3. **Cloudflare Pagesの配信**　サイトの対象コミットに対する `Cloudflare Pages` チェックを確認します。同期で新しいコミットが作られた場合は、その版が対象です。公開先では `npm run build:cloudflare` が同期済みファイルから `site/` を生成します。
 4. **公開画面**　対象ページをブラウザーで開き、変更した箇所を確認します。コマンドはページの見た目を判定しません。
 

@@ -45,6 +45,53 @@ describe('one-way sync', () => {
     assert.equal(sync().article_count, 1)
   })
 
+  test('progress follows explicit designations, not edits, copies, or unpublished paths', () => {
+    const config = path.join(site, 'config/publish.json')
+    fs.writeFileSync(config, JSON.stringify({ ...JSON.parse(fs.readFileSync(config)), sync_progress: true }))
+    const folder = '00_Wiki共通/02_再整理/'
+    const articles = folder + '02_ファイル一覧(ユーザー用).md'
+    const images = folder + '03_画像一覧(ユーザー用).md'
+    const output = path.join(site, '.vitepress/wiki-progress-status.json')
+    const status = () => JSON.parse(fs.readFileSync(output))
+    const articleTable = flag => [
+      '| カテゴリ | タイトル | レビュー管理番号（再整理状態） | 更新・確認状況 |',
+      '| --- | --- | --- | --- |',
+      '| A | [見出し](../../articles/' + encodeURIComponent('日本語') + '.md) | ' + flag + ' | 反映済み |',
+      '| A | [秘密](../../private/secret.md) | **概成** | — |',
+      '| A | [概成](../../articles/普通.md) | — | 概成指定なし |',
+      '| A | [他](../../articles/他.md) | **概成**（r未登録） | — |'
+    ].join('\n')
+    write('articles/普通.md', '# 概成という言葉')
+    write('articles/他.md', '# 他')
+    write(articles, articleTable('—'))
+    write(images, [
+      '| タイトル | ファイル | レビュー管理番号・状態 | 更新・確認状況 |',
+      '| --- | --- | --- | --- |',
+      '| 図 | [図](../../img/図.svg) | r002 | **概成（保護保存・削除禁止）** |',
+      '| 図 | [図](../../img/図.svg) | [r001【概成】](./log.md) | — |',
+      '| 非公開 | [図](../../img/secret.svg) | **概成** | — |'
+    ].join('\n'))
+    sync()
+    assert.deepEqual(status(), { asOf: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date()),
+      articles: ['articles/他.md'], images: ['img/図.svg'] })
+    assert.ok(!fs.existsSync(path.join(site, 'docs/00_Wiki共通')))
+    write(articles, articleTable('—【概成】'))
+    sync()
+    assert.deepEqual(status().articles, ['articles/他.md', 'articles/日本語.md'])
+    write(articles, articleTable('—'))
+    write('articles/日本語.md', '# 更新')
+    sync()
+    assert.deepEqual(status().articles, ['articles/他.md'])
+    assert.deepEqual(status().images, [])
+    const previous = status()
+    write(images, 'Invalid table')
+    assert.throws(sync, /Missing progress table/)
+    assert.deepEqual(status(), previous)
+    fs.unlinkSync(path.join(source, articles))
+    assert.throws(sync, /ENOENT/)
+    assert.deepEqual(status(), previous)
+  })
+
   test('site pages override selected articles without changing originals or expanding publication', () => {
     const localPage = path.join(site, 'pages/articles/日本語.md')
     fs.mkdirSync(path.dirname(localPage), { recursive: true })

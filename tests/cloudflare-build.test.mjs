@@ -20,7 +20,7 @@ describe('Cloudflare build of committed docs',()=>{
     base=fs.mkdtempSync(path.join(tempRoot,'wiki-site-cloudflare-'));
     repo=path.join(base,'repo');fs.mkdirSync(repo);
     write('package.json',JSON.stringify({type:'module'}));
-    for(const p of ['scripts/site.mjs','scripts/sync.mjs','scripts/check.mjs','scripts/logging.mjs','.vitepress/public-links.mjs']){
+    for(const p of ['scripts/site.mjs','scripts/sync.mjs','scripts/progress.mjs','scripts/check.mjs','scripts/logging.mjs','.vitepress/public-links.mjs']){
       const dest=path.join(repo,p);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(path.join(ROOT,p),dest);
     }
     write('node_modules/vitepress/package.json','{"type":"commonjs"}');
