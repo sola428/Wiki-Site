@@ -35,14 +35,15 @@ export function checkDocs(root = ROOT) {
   return report
 }
 export function inspectPage(html, { demo = false } = {}) {
-  const ids = new Set(), refs = [], issues = []
+  const ids = new Set(), refs = [], issues = [], icons = []
   walkHtml(parse(html), (node, a) => {
     if (a.id) ids.add(a.id)
+    if (node.tagName === 'link' && /(?:^|\s)icon(?:\s|$)/i.test(a.rel)) icons.push(a.href)
     for (const key of ['href', 'src', 'data', 'poster']) if (a[key]) refs.push({ tag: node.tagName, key, ref: a[key] })
     const demoFrame = demo && node.tagName === 'iframe' && !Object.hasOwn(a, 'src') && !Object.hasOwn(a, 'srcdoc')
     if ((!demoFrame && ['iframe', 'object', 'embed'].includes(node.tagName)) || Object.keys(a).some(k => k.startsWith('on'))) issues.push('Unexpected active embed: ' + node.tagName)
   })
-  return { ids, refs, issues }
+  return { ids, refs, issues, icons }
 }
 export function checkSite(root = ROOT, base = process.env.SITE_BASE || '/') {
   const site = path.join(root, 'site')
@@ -52,11 +53,15 @@ export function checkSite(root = ROOT, base = process.env.SITE_BASE || '/') {
   const policy = JSON.parse(fs.readFileSync(path.join(root, 'config', 'publish.json'), 'utf8'))
   const demos = new Set((manifest.linked_assets || []).filter(rel => allowedDemo(rel, policy)))
   const unlinkedDemos = new Set(demos)
+  const checkFavicon = fs.existsSync(path.join(root, 'public', 'favicon.svg'))
   const paths = allFiles(site), pages = new Map(), problems = [], targets = new Map()
   const relative = f => path.relative(site, f).split(path.sep).join('/')
   for (const file of paths.filter(f => f.endsWith('.html'))) {
     const rel = relative(file)
     const page = inspectPage(fs.readFileSync(file, 'utf8'), { demo: demos.has(rel) })
+    if (checkFavicon && (page.icons.length !== 1 || page.icons[0] !== base + 'favicon.svg')) {
+      problems.push(rel + ': expected one link to the shared favicon')
+    }
     pages.set(rel, page)
     problems.push(...page.issues.map(x => rel + ': ' + x))
   }

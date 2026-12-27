@@ -1,9 +1,10 @@
+import { favicon, withFavicon } from './favicon.mjs'
 import { analyticsHead } from './analytics.mjs'
 import { writeLegacyRedirect } from './legacy-redirects.mjs'
 import { isDeckPath, deckAssets } from './flashcards.mjs'
 import { isExamPath, examEntries } from './exam-paths.mjs'
 import { defineConfig } from 'vitepress'
-import { readFileSync, mkdirSync, copyFileSync } from 'node:fs'
+import { readFileSync, mkdirSync, copyFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import manifest from '../sync-manifest.json'
@@ -77,7 +78,7 @@ export default defineConfig({
   lang: 'ja-JP',
   base,
   head: [
-    ['link', { rel: 'icon', type: 'image/svg+xml', href: base + 'favicon.svg' }],
+    ['link', favicon(base)],
     analyticsHead(process.env.NODE_ENV === 'production')
   ],
   srcDir: 'docs',
@@ -93,7 +94,7 @@ export default defineConfig({
           const file = demoFiles.get(req.url?.split('?')[0])
           if (!file || !['GET', 'HEAD'].includes(req.method)) return next()
           try {
-            const html = readFileSync(file)
+            const html = withFavicon(readFileSync(file, 'utf8'), base)
             res.setHeader('Content-Type', 'text/html; charset=utf-8')
             res.end(req.method === 'HEAD' ? undefined : html)
           } catch (error) {
@@ -145,7 +146,10 @@ export default defineConfig({
     for (const rel of assets) {
       const target = path.join(config.outDir, rel)
       mkdirSync(path.dirname(target), { recursive: true })
-      copyFileSync(path.join(root, 'docs', rel), target)
+      const source = path.join(root, 'docs', rel)
+      if (path.extname(rel).toLowerCase() === '.html') {
+        writeFileSync(target, withFavicon(readFileSync(source, 'utf8'), base))
+      } else copyFileSync(source, target)
     }
   },
   markdown: {

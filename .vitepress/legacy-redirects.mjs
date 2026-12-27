@@ -1,3 +1,4 @@
+import { faviconLink } from './favicon.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -11,5 +12,5 @@ export function writeLegacyRedirect(outDir, base) {
   const file = path.join(outDir, legacyRoute.from)
   const href = (base + legacyRoute.to.split('/').map(encodeURIComponent).join('/')).replaceAll('&', '&amp;').replaceAll('"', '&quot;')
   fs.mkdirSync(path.dirname(file), { recursive: true })
-  fs.writeFileSync(file, `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${href}"><link rel="canonical" href="${href}"><title>暗記カードの使い方へ移動</title></head><body><a href="${href}">暗記カードの使い方へ移動</a></body></html>\n`, 'utf8')
+  fs.writeFileSync(file, `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${href}"><link rel="canonical" href="${href}">${faviconLink(base)}<title>暗記カードの使い方へ移動</title></head><body><a href="${href}">暗記カードの使い方へ移動</a></body></html>\n`, 'utf8')
 }
