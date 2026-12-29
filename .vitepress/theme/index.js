@@ -1,6 +1,7 @@
 import { defineAsyncComponent, h, nextTick } from 'vue'
 import { inBrowser, useData } from 'vitepress'
 import { attachAnalytics } from '../analytics.mjs'
+import AnalyticsConsent from './AnalyticsConsent.vue'
 import SiteFooter from './SiteFooter.vue'
 import Flashcards from './Flashcards.vue'
 import LearnedCards from './LearnedCards.vue'
@@ -31,6 +32,7 @@ export default {
   enhanceApp({ app, router }) {
     if (inBrowser) attachAnalytics(router, () => window.__wikiAnalytics, nextTick)
 
+    app.component('AnalyticsConsent', AnalyticsConsent)
     app.component('AnimationPlayer', AnimationPlayer)
     app.component('flashcards', Flashcards)
     app.component('workbook', Workbook)

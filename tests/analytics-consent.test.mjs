@@ -21,7 +21,7 @@ function consent(saved = 'unknown') {
     setConsent(value) { choice = value; for (const fn of listeners) fn(value) }
   }
 }
-function mount(api, inline = false) {
+function mount(api, props = {}) {
   const renderer = Vue.createRenderer({
     createElement: tag => ({ tag, children: [], props: {} }),
     createText: text => ({ text }), createComment: text => ({ comment: text }),
@@ -40,7 +40,7 @@ function mount(api, inline = false) {
   })
   const root = { children: [] }
   globalThis.window = { __wikiAnalytics: api }
-  const app = renderer.createApp(Component, { privacyHref: '/wiki/privacy.html', inline })
+  const app = renderer.createApp(Component, { privacyHref: '/wiki/privacy.html', ...props })
   app.mount(root)
   return { root, app }
 }
@@ -53,7 +53,7 @@ const panel = root => find(root, node => node.tag === 'aside')
 
 test('policy links work under a base path and the prompt leaves policy text unobstructed without consenting', async () => {
   const previous = globalThis.window, api = consent()
-  const view = mount(api, true)
+  const view = mount(api, { inline: true })
   try {
     await Vue.nextTick()
     assert.match(panel(view.root).props.class, /analytics-inline/)
@@ -64,7 +64,7 @@ test('policy links work under a base path and the prompt leaves policy text unob
   } finally { view.app.unmount(); globalThis.window = previous }
 })
 
-test('one choice removes the floating panel, stays hidden on remount and can be changed from the page bottom', async () => {
+test('both choices remove the prompt and all controls from ordinary pages, including on return', async () => {
   const previous = globalThis.window
   try {
     for (const value of ['granted', 'denied']) {
@@ -77,18 +77,43 @@ test('one choice removes the floating panel, stays hidden on remount and can be 
       await Vue.nextTick()
       assert.equal(panel(view.root), undefined)
       assert.equal(api.getConsent(), value)
-      assert.ok(find(view.root, node => node.props?.class === 'analytics-preferences'))
+      assert.equal(find(view.root, node => node.tag === 'button'), undefined)
       view.app.unmount()
-      view = mount(consent(api.getConsent()))
-      await Vue.nextTick()
-      assert.equal(panel(view.root), undefined)
-      button(view.root, 'アクセス解析の設定').props.onClick()
-      await Vue.nextTick()
-      assert.ok(panel(view.root))
-      assert.equal(button(view.root, '閉じる'), undefined)
-      view.app.unmount()
+      for (const inline of [false, true]) {
+        view = mount(consent(api.getConsent()), { inline })
+        await Vue.nextTick()
+        assert.equal(panel(view.root), undefined)
+        assert.equal(find(view.root, node => node.tag === 'button'), undefined)
+        view.app.unmount()
+      }
     }
   } finally { globalThis.window = previous }
+})
+test('the privacy section allows initial choice, withdrawal and re-enabling without another popup', async () => {
+  const previous = globalThis.window, api = consent()
+  let view = mount(api, { settings: true })
+  try {
+    await Vue.nextTick()
+    assert.equal(api.getConsent(), 'unknown')
+    assert.match(panel(view.root).props.class, /analytics-inline/)
+    assert.equal(find(view.root, node => node.tag === 'a'), undefined)
+    assert.ok(button(view.root, '許可しない'))
+    button(view.root, '許可する').props.onClick()
+    await Vue.nextTick()
+    assert.equal(api.getConsent(), 'granted')
+    assert.equal(button(view.root, '許可する'), undefined)
+    button(view.root, '許可を取り消す').props.onClick()
+    await Vue.nextTick()
+    assert.equal(api.getConsent(), 'denied')
+    view.app.unmount()
+    view = mount(api, { settings: true })
+    await Vue.nextTick()
+    assert.equal(button(view.root, '許可を取り消す'), undefined)
+    button(view.root, '許可する').props.onClick()
+    await Vue.nextTick()
+    assert.equal(api.getConsent(), 'granted')
+    assert.ok(button(view.root, '許可を取り消す'))
+  } finally { view.app.unmount(); globalThis.window = previous }
 })
 test('a consent change outside the open panel closes it without prompting again', async () => {
   const previous = globalThis.window, api = consent()

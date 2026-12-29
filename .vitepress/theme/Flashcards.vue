@@ -474,7 +474,7 @@ button.primary:hover:not(:disabled) { background: var(--vp-c-brand-2); }
 /* Focused study keeps the same card and navigation. */
 .flashcard.card-only { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; }
 .flashcard.card-only .flashcard__body { padding: 0; border: 0; }
-:global(html.wiki-card-only .VPNav), :global(html.wiki-card-only .VPLocalNav), :global(html.wiki-card-only .VPFooter), :global(html.wiki-card-only .analytics-preferences), :global(html.wiki-card-only .analytics) { display: none; }
+:global(html.wiki-card-only .VPNav), :global(html.wiki-card-only .VPLocalNav), :global(html.wiki-card-only .VPFooter), :global(html.wiki-card-only .analytics) { display: none; }
 :global(html.wiki-card-only .VPContent) { padding-top: 0; }
 
 /* Existing learned-list and explanation dialogs. */
