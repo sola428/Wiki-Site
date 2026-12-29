@@ -188,6 +188,42 @@ function illustratedQuiz(spec, answers, correct) {
     '### 比較表示\n' + spec + '\n### 選択肢\n' + options + '\n### 正解\n' + correct + '\n### 解答例')
 }
 
+test('nested widths apply max-width before resolving the child percentage', () => {
+  const text = illustratedQuiz('親子の幅 480px 360px 50%', [
+    '親 480px ／ 子 240px', '親 360px ／ 子 240px',
+    '親 360px ／ 子 180px', '親 360px ／ 子 360px'
+  ], 'C')
+  const quiz = quizOf(text)
+  assert.deepEqual(quiz.diagram, { type: 'nestedWidth', outer: 480, max: 360, percent: 50 })
+  assert.deepEqual(quiz.choices.map(o => o.prediction), [[480, 240], [360, 240], [360, 180], [360, 360]])
+  const uncapped = text.replace('360px 50%', '600px 50%').replace('正解\nC', '正解\nA')
+  assert.equal(quizOf(uncapped).correct, 'A')
+  assert.equal(quizOf(text.replace('50%', '100%').replace('正解\nC', '正解\nD')).correct, 'D')
+  for (const invalid of [
+    text.replace('正解\nC', '正解\nB'), text.replace('480px', '601px'), text.replace('360px', '0px'),
+    text.replace('50%', '101%'), text.replace('50%', '50px'), text.replace('50%', '0%'),
+    text.replace('360px 50%', '361px 50%'), text.replace('子 180px', '子 481px'),
+    text.replace('子 360px', '子  240px'), text.replace('親 480px', '親 480px; color: red')
+  ]) assert.throws(() => quizOf(invalid), /EX-000003/)
+})
+
+test('span width predictions follow the choice text, independent of option order', () => {
+  const choices = ['両方とも160pxになる', 'inline-block だけが160pxになる',
+    'inline だけが160pxになる', '両方とも文字の幅のまま']
+  const text = illustratedQuiz('spanの幅 260px 160px', choices, 'B')
+  const quiz = quizOf(text)
+  assert.deepEqual(quiz.diagram, { type: 'spanWidth', outer: 260, width: 160 })
+  assert.deepEqual(quiz.choices.map(o => o.prediction), [[true, true], [false, true], [true, false], [false, false]])
+  const reordered = illustratedQuiz('spanの幅 260px 160px', [...choices].reverse(), 'C')
+  assert.deepEqual(quizOf(reordered).choices[2].prediction, [false, true])
+  for (const invalid of [
+    text.replace('正解\nB', '正解\nC'), text.replace('260px', '601px'),
+    text.replaceAll('160px', '261px'), text.replaceAll('160px', '79px'),
+    text.replace('160pxになる', '170pxになる'), text.replace('inline-block', 'block'),
+    text.replace('260px 160px', '260px 160px auto')
+  ]) assert.throws(() => quizOf(invalid), /EX-000003/)
+})
+
 test('parent padding predictions keep both reference points and validate the answer', () => {
   const text = illustratedQuiz('親子の距離 10px 30px 20px', [
     '親から 20px ／ 前から 30px', '親から 50px ／ 前から 60px',

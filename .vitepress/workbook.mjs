@@ -41,6 +41,40 @@ function readDiagram(text, choices, correct, reject) {
     const answers = choices.filter(matches)
     if (answers.length !== 1 || answers[0].key !== correct) reject('実演と正解が一致しません')
   }
+  if (name === '親子の幅' && args.length === 3) {
+    const outer = px(args[0], 1, 600)
+    const max = px(args[1], 1, 600)
+    if (!/^(?:[1-9]\d?|100)%$/.test(args[2])) reject('子の幅は1〜100%の整数で指定してください')
+    const percent = parseInt(args[2], 10)
+    const parent = Math.min(outer, max)
+    const child = parent * percent / 100
+    if (!Number.isInteger(child)) reject('子の幅が整数のpxになる条件を指定してください')
+    for (const option of choices) {
+      const parts = /^親 +(\d+px) *／ *子 +(\d+px)$/.exec(option.text)
+      if (!parts) reject('親、子の順に幅を指定してください')
+      option.prediction = parts.slice(1).map(value => px(value, 1, outer))
+    }
+    if (new Set(choices.map(o => o.prediction.join())).size !== 4) reject('親子の幅の予想が重複しています')
+    expectOne(({ prediction: [p, c] }) => p === parent && c === child)
+    return { type: 'nestedWidth', outer, max, percent }
+  }
+  if (name === 'spanの幅' && args.length === 2) {
+    const outer = px(args[0], 80, 600)
+    const width = px(args[1], 80, outer)
+    // Each pair describes whether inline and inline-block reach the declared width, in that order.
+    const predictions = new Map([
+      [`両方とも${width}pxになる`, [true, true]],
+      [`inline-block だけが${width}pxになる`, [false, true]],
+      [`inline だけが${width}pxになる`, [true, false]],
+      ['両方とも文字の幅のまま', [false, false]]
+    ])
+    for (const option of choices) {
+      if (!predictions.has(option.text)) reject('spanの種類と指定幅を確認してください')
+      option.prediction = predictions.get(option.text)
+    }
+    expectOne(({ prediction: [inline, inlineBlock] }) => !inline && inlineBlock)
+    return { type: 'spanWidth', outer, width }
+  }
   if (name === 'カード間隔' && args.length === 1) {
     const size = px(args[0], 1, 40)
     for (const option of choices) {
@@ -134,7 +168,7 @@ function parseQuiz(exercise, fail) {
   if (new Set(choices.map(c => c.text)).size !== 4) reject('選択肢が重複しています')
   const quiz = { choices, correct }
   if (comparison !== undefined) {
-    if (/^(カード間隔|背景色|上下の相殺|親子の相殺|親子の距離|親の指定|ブロックとFlex)\s/.test(comparison)) {
+    if (/^(親子の幅|spanの幅|カード間隔|背景色|上下の相殺|親子の相殺|親子の距離|親の指定|ブロックとFlex)\s/.test(comparison)) {
       quiz.diagram = readDiagram(comparison, choices, correct, reject)
       return quiz
     }

@@ -1,4 +1,5 @@
 <script setup>
+import WidthComparison from './WidthComparison.vue'
 import ParentMargins from './ParentMargins.vue'
 import ParentEdges from './ParentEdges.vue'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
@@ -72,7 +73,8 @@ const paint = computed(() => ({
 
 <template>
   <div ref="panel" class="diagram">
-    <ParentMargins v-if="spec.type === 'parent'" :spec="spec" :choice="choice" :graded="graded" />
+    <WidthComparison v-if="spec.type === 'nestedWidth' || spec.type === 'spanWidth'" :spec="spec" :choice="choice" :graded="graded" />
+    <ParentMargins v-else-if="spec.type === 'parent'" :spec="spec" :choice="choice" :graded="graded" />
     <ParentEdges v-else-if="spec.type === 'parentEdges'" :spec="spec" :choice="choice" :graded="graded" />
     <template v-else-if="spec.type === 'gaps'">
       <div class="line">
