@@ -76,6 +76,33 @@ function readDiagram(text, choices, correct, reject) {
     expectOne(({ prediction: p }) => p.child === child && p.outside === Math.max(parent, child) && p.inside === 0)
     return { type: 'parent', parent, child, specified }
   }
+  if (name === '親子の距離' && args.length === 3) {
+    const [parent, child] = args.slice(0, 2).map(n => px(n, 0, 60))
+    const padding = px(args[2], 1, 40)
+    for (const option of choices) {
+      const parts = /^親から (\d+px) ／ 前から (\d+px)$/.exec(option.text)
+      if (!parts) reject('親から、前からの順に距離を指定してください')
+      const [inside, total] = parts.slice(1).map(n => px(n, 0, 120))
+      if (total < inside) reject('前の要素からの距離を確認してください')
+      option.prediction = { outside: total - inside, inside }
+    }
+    expectOne(({ prediction }) => prediction.outside === parent && prediction.inside === padding + child)
+    return { type: 'parentEdges', parent, child, padding }
+  }
+  if (name === '親の指定' && args.length === 3) {
+    const [parent, child] = args.slice(0, 2).map(n => px(n, 0, 60))
+    const target = px(args[2], 0, 120)
+    for (const option of choices) {
+      const edge = /^border-(top|bottom): (\d+px) solid #f2ed20;$/.exec(option.text)
+      const space = /^(margin|padding)-top: (\d+px);$/.exec(option.text)
+      if (edge) option.change = { [edge[1]]: px(edge[2], 1, 8) }
+      else if (space) option.change = { [space[1]]: px(space[2], 1, space[1] === 'margin' ? 60 : 40) }
+      else reject('親に加える指定を確認してください')
+    }
+    // The child must be below the parent, with no padding.
+    expectOne(({ change }) => change.top && parent + change.top + child === target)
+    return { type: 'parentEdges', parent, child, target }
+  }
   const flex = name === 'ブロックとFlex'
   if ((flex && args.length === 2) || (name === '上下の相殺' && args.length === 4)) {
     const [bottom, ...tops] = args.map(n => px(n, 0, 60))
@@ -107,7 +134,7 @@ function parseQuiz(exercise, fail) {
   if (new Set(choices.map(c => c.text)).size !== 4) reject('選択肢が重複しています')
   const quiz = { choices, correct }
   if (comparison !== undefined) {
-    if (/^(カード間隔|背景色|上下の相殺|親子の相殺|ブロックとFlex)\s/.test(comparison)) {
+    if (/^(カード間隔|背景色|上下の相殺|親子の相殺|親子の距離|親の指定|ブロックとFlex)\s/.test(comparison)) {
       quiz.diagram = readDiagram(comparison, choices, correct, reject)
       return quiz
     }

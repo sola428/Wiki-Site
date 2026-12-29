@@ -188,6 +188,36 @@ function illustratedQuiz(spec, answers, correct) {
     '### 比較表示\n' + spec + '\n### 選択肢\n' + options + '\n### 正解\n' + correct + '\n### 解答例')
 }
 
+test('parent padding predictions keep both reference points and validate the answer', () => {
+  const text = illustratedQuiz('親子の距離 10px 30px 20px', [
+    '親から 20px ／ 前から 30px', '親から 50px ／ 前から 60px',
+    '親から 30px ／ 前から 40px', '親から 50px ／ 前から 50px'
+  ], 'B')
+  const quiz = quizOf(text)
+  assert.deepEqual(quiz.diagram, { type: 'parentEdges', parent: 10, child: 30, padding: 20 })
+  assert.deepEqual(quiz.choices.map(c => c.prediction.outside), [10, 10, 10, 0])
+  assert.deepEqual(quiz.choices.map(c => c.prediction.inside), [20, 50, 30, 50])
+  for (const invalid of ['10px 30px 0px', '10px 30px 41px', '10px 20px 20px']) {
+    assert.throws(() => quizOf(text.replace('10px 30px 20px', invalid)))
+  }
+  assert.throws(() => quizOf(text.replace('前から 30px', '前から 5px')))
+})
+
+test('parent edge choices use independent, restricted numeric changes', () => {
+  const text = illustratedQuiz('親の指定 20px 40px 62px', [
+    'padding-top: 2px;', 'border-bottom: 2px solid #f2ed20;',
+    'border-top: 2px solid #f2ed20;', 'margin-top: 22px;'
+  ], 'C')
+  const quiz = quizOf(text)
+  assert.deepEqual(quiz.diagram, { type: 'parentEdges', parent: 20, child: 40, target: 62 })
+  assert.deepEqual(quiz.choices.map(c => c.change), [{ padding: 2 }, { bottom: 2 }, { top: 2 }, { margin: 22 }])
+  for (const invalid of ['border-left: 2px solid #f2ed20;', 'border-top: 9px solid #f2ed20;',
+    'border-top: 2px solid #f2ed20; color: red;', 'padding-top: 3px;']) {
+    assert.throws(() => quizOf(text.replace('border-top: 2px solid #f2ed20;', invalid)))
+  }
+  assert.throws(() => quizOf(text.replace('62px', '63px')))
+})
+
 test('card and background diagrams keep each text choice paired with its visual', () => {
   const cards = illustratedQuiz('カード間隔 30px', [
     '左のカードの右側に padding を30px', '右のカードの右側に margin を30px',
