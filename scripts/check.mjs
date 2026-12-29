@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { parse } from 'parse5'
-import { ROOT, allowed, allowedDemo, allowedWorkbook, digest, inside, safePath, walkHtml } from './sync.mjs'
+import { ROOT, allowed, allowedDemo, allowedPolicyPage, allowedWorkbook, digest, inside, safePath, walkHtml } from './sync.mjs'
 
 export function allFiles(root) {
   const files = []
@@ -25,7 +25,7 @@ export function checkDocs(root = ROOT) {
     const roots = rel.endsWith('.md') ? [...policy.article_roots, ...policy.reference_roots] : policy.asset_roots
     const inScope = rel.toLowerCase().endsWith('.html')
       ? linkedAssets.has(rel) && allowedDemo(rel, policy)
-      : allowed(rel, roots, policy) || allowedWorkbook(rel, policy)
+      : allowed(rel, roots, policy) || allowedWorkbook(rel, policy) || allowedPolicyPage(rel, policy)
     if (rel !== 'index.md' && !inScope) problems.push('Out of allowlist: ' + rel)
     const file = safePath(docs, rel)
     if (!actual.has(rel) || digest(fs.readFileSync(file)) !== report.files[rel]) problems.push('Edited or missing generated file: ' + rel)

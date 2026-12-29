@@ -7,6 +7,7 @@ import { parseFragment } from 'parse5'
 import { SaxesParser } from 'saxes'
 import { progressStatus } from './progress.mjs'
 import { localTarget } from '../.vitepress/public-links.mjs'
+import { isArticlePage, isPolicyPage } from '../.vitepress/site-pages.mjs'
 
 export const ROOT = fileURLToPath(new URL('../', import.meta.url))
 const md = new MarkdownIt({ html: true })
@@ -33,6 +34,7 @@ export function blocked(rel, policy) {
     || policy.exclude.some(x => rel === x || rel.startsWith(x.replace(/\/$/, '') + '/'))
 }
 export const allowed = (rel, roots, policy) => !blocked(rel, policy) && roots.some(x => rel.startsWith(x.replace(/\/$/, '') + '/'))
+export const allowedPolicyPage = (rel, policy) => isPolicyPage(rel) && policy.site_pages?.includes(rel) && !blocked(rel, policy)
 // The index belongs to the site. Only numbered chapter files directly
 // inside configured subjects can come from the source Wiki.
 export function allowedWorkbook(rel, policy) {
@@ -152,7 +154,8 @@ export function synchronize(sourceInput, rootInput = ROOT, { quiet = false } = {
     }
   }
   for (const rel of policy.site_pages || []) {
-    if (!rel.endsWith('.md') || !allowed(rel, [...policy.article_roots, ...policy.reference_roots], policy)) throw new Error('Site page outside publication policy: ' + rel)
+    const article = rel.endsWith('.md') && allowed(rel, [...policy.article_roots, ...policy.reference_roots], policy)
+    if (!article && !allowedPolicyPage(rel, policy)) throw new Error('Site page outside publication policy: ' + rel)
     const file = safePath(root, 'pages/' + rel)
     if (!exists(file) || !fs.statSync(file).isFile()) throw new Error('Site page is missing: ' + rel)
     files.set(rel, readArticle(rel))
@@ -203,7 +206,7 @@ export function synchronize(sourceInput, rootInput = ROOT, { quiet = false } = {
   }
   const homeFile = path.join(root, 'pages', 'index.md')
   files.set('index.md', exists(homeFile) ? fs.readFileSync(homeFile) : Buffer.from('# Web制作・学習Wiki\n\nHTML・CSSの仕組みと実装を学ぶノートです。\n'))
-  const report = { version: 1, article_count: [...files.keys()].filter(f => f.endsWith('.md')).length - 1,
+  const report = { version: 1, article_count: [...files.keys()].filter(isArticlePage).length,
     asset_count: [...files.keys()].filter(f => !f.endsWith('.md')).length,
     files: Object.fromEntries([...files].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([rel, data]) => [rel, digest(data)])), linked_assets: [...linkedAssets].sort(), corrections, missing, excluded, external, errors }
   const progress = policy.sync_progress

@@ -1,3 +1,5 @@
+import { isArticlePage } from './site-pages.mjs'
+
 const image = /\.(svg|png|jpe?g|webp|gif|avif)$/i
 export function summarizeProgress(manifest, status) {
   const published = Object.keys(manifest.files ?? {})
@@ -10,7 +12,7 @@ export function summarizeProgress(manifest, status) {
   return {
     asOf: status.asOf,
     groups: [
-      group('articles', '記事（Markdown）', file => file.endsWith('.md') && file !== 'index.md'),
+      group('articles', '記事（Markdown）', isArticlePage),
       group('images', '画像・図解（SVG等）', file => image.test(file))
     ]
   }

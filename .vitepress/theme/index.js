@@ -1,7 +1,7 @@
 import { defineAsyncComponent, h, nextTick } from 'vue'
 import { inBrowser, useData } from 'vitepress'
 import { attachAnalytics } from '../analytics.mjs'
-import AnalyticsConsent from './AnalyticsConsent.vue'
+import SiteFooter from './SiteFooter.vue'
 import Flashcards from './Flashcards.vue'
 import LearnedCards from './LearnedCards.vue'
 import StudyDemo from './StudyDemo.vue'
@@ -23,7 +23,7 @@ export default {
         const layout = frontmatter.value.layout
         const slot = ['flashcards', 'workbook'].includes(layout) ? 'layout-bottom' : 'doc-after'
         return h(SidebarLayout, { class: { 'wiki-flashcards': layout === 'flashcards', 'wiki-workbook': layout === 'workbook' } }, {
-          [slot]: () => h(AnalyticsConsent)
+          [slot]: () => h(SiteFooter)
         })
       }
     }

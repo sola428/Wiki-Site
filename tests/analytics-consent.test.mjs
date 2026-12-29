@@ -21,7 +21,7 @@ function consent(saved = 'unknown') {
     setConsent(value) { choice = value; for (const fn of listeners) fn(value) }
   }
 }
-function mount(api) {
+function mount(api, inline = false) {
   const renderer = Vue.createRenderer({
     createElement: tag => ({ tag, children: [], props: {} }),
     createText: text => ({ text }), createComment: text => ({ comment: text }),
@@ -40,7 +40,7 @@ function mount(api) {
   })
   const root = { children: [] }
   globalThis.window = { __wikiAnalytics: api }
-  const app = renderer.createApp(Component)
+  const app = renderer.createApp(Component, { privacyHref: '/wiki/privacy.html', inline })
   app.mount(root)
   return { root, app }
 }
@@ -50,6 +50,19 @@ function find(node, predicate) {
 }
 const button = (root, text) => find(root, node => node.tag === 'button' && node.text === text)
 const panel = root => find(root, node => node.tag === 'aside')
+
+test('policy links work under a base path and the prompt leaves policy text unobstructed without consenting', async () => {
+  const previous = globalThis.window, api = consent()
+  const view = mount(api, true)
+  try {
+    await Vue.nextTick()
+    assert.match(panel(view.root).props.class, /analytics-inline/)
+    const link = find(view.root, node => node.tag === 'a' && node.text === 'プライバシーポリシー')
+    assert.equal(link.props.href, '/wiki/privacy.html')
+    assert.ok(button(view.root, '許可しない'))
+    assert.equal(api.getConsent(), 'unknown')
+  } finally { view.app.unmount(); globalThis.window = previous }
+})
 
 test('one choice removes the floating panel, stays hidden on remount and can be changed from the page bottom', async () => {
   const previous = globalThis.window

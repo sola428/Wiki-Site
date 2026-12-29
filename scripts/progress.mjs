@@ -1,5 +1,6 @@
 import path from 'node:path'
 import MarkdownIt from 'markdown-it'
+import { isArticlePage } from '../.vitepress/site-pages.mjs'
 
 const md = new MarkdownIt({ html: true })
 const directory = '00_Wiki共通/02_再整理'
@@ -47,8 +48,8 @@ function completed(kind, markdown, published) {
     const link = row[cols.file]?.children.find(t => t.type === 'link_open')?.attrGet('href')
     if (!link?.startsWith('../../')) throw new Error('Invalid progress file link: ' + kind)
     const rel = path.posix.join(directory, decodeURIComponent(link.split(/[?#]/)[0]))
-    if (rel !== 'index.md' && Object.hasOwn(published, rel) &&
-        (kind === 'articles' ? rel.endsWith('.md') : /\.(svg|png|jpe?g|webp|gif|avif)$/i.test(rel))) found.add(rel)
+    if (Object.hasOwn(published, rel) &&
+        (kind === 'articles' ? isArticlePage(rel) : /\.(svg|png|jpe?g|webp|gif|avif)$/i.test(rel))) found.add(rel)
   }
   if (!hasMainTable) throw new Error('Missing progress table: ' + kind)
   return [...found].sort()

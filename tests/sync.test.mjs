@@ -158,6 +158,28 @@ describe('one-way sync', () => {
     assert.deepEqual(fs.readFileSync(path.join(source, 'articles/日本語.md')), original)
     checkDocs(site)
   })
+  test('only named policies come from the site, without adding articles or exposing root Wiki files', () => {
+    const configPath = path.join(site, 'config/publish.json')
+    const policy = JSON.parse(fs.readFileSync(configPath))
+    fs.mkdirSync(path.join(site, 'pages'))
+    write('privacy.md', '# Private draft')
+    write('terms.md', '# Private draft')
+    policy.site_pages = ['terms.md', 'privacy.md']
+    fs.writeFileSync(configPath, JSON.stringify(policy))
+    assert.throws(sync, /Site page is missing/)
+    fs.writeFileSync(path.join(site, 'pages/terms.md'), '# Terms\n\n[Privacy](./privacy.md)')
+    fs.writeFileSync(path.join(site, 'pages/privacy.md'), '# Privacy')
+    const report = sync()
+    assert.equal(report.article_count, 1)
+    assert.equal(fs.readFileSync(path.join(site, 'docs/privacy.md'), 'utf8'), '# Privacy')
+    checkDocs(site)
+    policy.site_pages = ['terms.md']
+    fs.writeFileSync(configPath, JSON.stringify(policy))
+    assert.throws(() => checkDocs(site), /Out of allowlist: privacy.md/)
+    fs.writeFileSync(path.join(site, 'pages/other.md'), '# Unlisted')
+    fs.writeFileSync(configPath, JSON.stringify({ ...policy, site_pages: ['other.md'] }))
+    assert.throws(sync, /outside publication policy/)
+  })
   test('site-only pages require an allowed Markdown path and an existing local page', () => {
     const configPath = path.join(site, 'config/publish.json'), policy = JSON.parse(fs.readFileSync(configPath))
     for (const file of ['private/hidden.md', 'articles/00_hidden.md', 'articles/../../outside.md', 'articles/missing.md', 'articles/image.svg']) {

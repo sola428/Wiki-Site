@@ -54,6 +54,8 @@
   ],
   "exclude": [],
   "site_pages": [
+    "privacy.md",
+    "terms.md",
     "08_暗記/01_覚えたリスト.md",
     "08_暗記/資格試験/01_ITパスポート_覚えたリスト.md"
   ]

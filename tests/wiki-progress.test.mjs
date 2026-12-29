@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { summarizeProgress } from '../.vitepress/wiki-progress.mjs'
 
 test('progress uses all published articles and images, deduplicating completed files and excluding unpublished copies', () => {
-  const manifest = { files: { 'index.md': 'x', 'articles/a.md': 'x', 'articles/b.md': 'x', 'img/a.svg': 'x', 'img/b.png': 'x', 'app.js': 'x' } }
+  const manifest = { files: { 'index.md': 'x', 'privacy.md': 'x', 'terms.md': 'x', 'articles/a.md': 'x', 'articles/b.md': 'x', 'img/a.svg': 'x', 'img/b.png': 'x', 'app.js': 'x' } }
   const status = { asOf: '2026-12-02', articles: ['articles/a.md', 'articles/a.md', 'private/a.md'], images: ['img/a.svg', 'copies/a.svg'] }
   const result = summarizeProgress(manifest, status)
   assert.equal(result.asOf, status.asOf)

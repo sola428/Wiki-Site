@@ -280,12 +280,13 @@ body:has(.article-finder[open], .progress-dialog[open]) { overflow: hidden; }
   .article-crumbs span + span::before { margin: 0 .5em; }
 }
 @media (max-height: 464px) { .sidebar-progress { padding-block: .5rem; } }
-.wiki-workbook .analytics-preferences,
-.wiki-flashcards .analytics-preferences { width: 100%; max-width: 55rem; margin: 0 auto; padding: 12px var(--wiki-header-gap) 24px; }
+.wiki-workbook .site-footer,
+.wiki-flashcards .site-footer { width: calc(100% - 2 * var(--wiki-header-gap)); max-width: 55rem; margin: 16px auto 24px; }
+.wiki-card-only .site-footer { display: none; }
 html:not(.wiki-card-only) .wiki-flashcards .VPFooter.has-sidebar { display: block; }
 .wiki-card-only .site-navigation, .wiki-card-only .wiki-site-sidebar { display: none; }
 .wiki-card-only .wiki-shell .Layout, .wiki-card-only .wiki-shell .Layout .VPContent { padding: 0; }
 @media print {
-  .site-navigation, .wiki-site-sidebar, .current-article, .article-complete { display: none; }
+  .site-navigation, .wiki-site-sidebar, .current-article, .article-complete, .site-footer { display: none; }
   .wiki-shell .Layout, .wiki-shell .Layout .VPContent, .wiki-shell .Layout .VPDoc { padding: 0; }
 }

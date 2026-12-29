@@ -1,5 +1,6 @@
 import { favicon, withFavicon } from './favicon.mjs'
 import { analyticsHead } from './analytics.mjs'
+import { isArticlePage } from './site-pages.mjs'
 import { writeLegacyRedirect } from './legacy-redirects.mjs'
 import { isDeckPath, deckAssets } from './flashcards.mjs'
 import { isExamPath, examEntries } from './exam-paths.mjs'
@@ -27,7 +28,7 @@ const positions = detailPositions(paths, detailChapters)
 function makeSidebar() {
   const tree = {}
   const entries = paths
-    .filter(rel => rel.endsWith('.md') && rel !== 'index.md' && !isExamPath(rel))
+    .filter(rel => isArticlePage(rel) && !isExamPath(rel))
     .map(rel => [positions.get(rel)?.menuPath ?? rel, rel])
     .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
   for (const [menuPath, rel] of entries) {
