@@ -108,6 +108,38 @@ function articlePaths(source, root, policy) {
   }
   return selected
 }
+// Keep publication dates across shallow checkouts, without using file modification times.
+export function recentArticles(files, previous, policy, date, read) {
+  const articles = Object.keys(files).filter(rel => isArticlePage(rel) && !rel.startsWith('08_暗記/')
+    && allowed(rel, policy.article_roots, policy))
+  const changed = new Set(articles.filter(rel => {
+    const before = previous?.files?.[rel]
+    if (before === files[rel]) return false
+    if (!before) return true
+    // A Windows checkout can differ only in its line endings.
+    const text = read(rel).replaceAll('\r\n', '\n')
+    return digest(text) !== before && digest(text.replaceAll('\n', '\r\n')) !== before
+  }))
+  const retained = (previous?.recent_articles ?? []).filter(({ file }) => articles.includes(file) && !changed.has(file))
+  return [...Array.from(changed, file => ({ file, date })), ...retained].slice(0, 10)
+}
+
+// The homepage can also be refreshed from the existing public snapshot alone.
+export function syncHomepage(root, report, previous) {
+  const docs = safePath(root, 'docs')
+  if (!exists(safePath(docs, '.wiki-site-owned'))) throw new Error('Unmanaged docs directory')
+  const policy = JSON.parse(fs.readFileSync(path.join(root, 'config', 'publish.json'), 'utf8'))
+  const home = safePath(root, 'pages/index.md')
+  const data = exists(home) ? fs.readFileSync(home) : Buffer.from('# Web制作・学習Wiki\n\nHTML・CSSの仕組みと実装を学ぶノートです。\n')
+  report.files['index.md'] = digest(data)
+  const date = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' })
+  report.recent_articles = recentArticles(report.files, previous, policy, date,
+    rel => fs.readFileSync(safePath(docs, rel), 'utf8'))
+  const changed = atomicWrite(safePath(docs, 'index.md'), data)
+  atomicWrite(safePath(root, 'sync-manifest.json'), JSON.stringify(report, null, 2) + '\n')
+  return changed
+}
+
 export function synchronize(sourceInput, rootInput = ROOT, { quiet = false } = {}) {
   const source = path.resolve(sourceInput), root = path.resolve(rootInput)
   if (!exists(source) || !fs.statSync(source).isDirectory()) throw new Error('Wiki source directory is missing')
@@ -204,8 +236,8 @@ export function synchronize(sourceInput, rootInput = ROOT, { quiet = false } = {
     const urls = [...text.matchAll(/url\(\s*([^)]*)\)/gi)].map(m => m[1].trim().replace(/^["']|["']$/g, ''))
     if (/@import/i.test(text) || urls.some(u => !u.startsWith('#') && !u.startsWith('data:'))) errors.push({ page: rel, kind: 'external-svg-style', target: rel })
   }
-  const homeFile = path.join(root, 'pages', 'index.md')
-  files.set('index.md', exists(homeFile) ? fs.readFileSync(homeFile) : Buffer.from('# Web制作・学習Wiki\n\nHTML・CSSの仕組みと実装を学ぶノートです。\n'))
+  const snapshot = safePath(root, 'sync-manifest.json')
+  const previous = exists(snapshot) ? JSON.parse(fs.readFileSync(snapshot, 'utf8')) : null
   const report = { version: 1, article_count: [...files.keys()].filter(isArticlePage).length,
     asset_count: [...files.keys()].filter(f => !f.endsWith('.md')).length,
     files: Object.fromEntries([...files].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([rel, data]) => [rel, digest(data)])), linked_assets: [...linkedAssets].sort(), corrections, missing, excluded, external, errors }
@@ -221,11 +253,11 @@ export function synchronize(sourceInput, rootInput = ROOT, { quiet = false } = {
       const rel = prefix + entry.name
       const full = safePath(docs, rel)
       if (entry.isDirectory()) { clean(full, rel + '/'); if (!fs.readdirSync(full).length) fs.rmdirSync(full) }
-      else if (full !== marker && !files.has(rel)) { fs.unlinkSync(full); deleted++ }
+      else if (full !== marker && rel !== 'index.md' && !files.has(rel)) { fs.unlinkSync(full); deleted++ }
     }
   }
   clean(docs)
-  atomicWrite(path.join(root, 'sync-manifest.json'), JSON.stringify(report, null, 2) + '\n')
+  if (syncHomepage(root, report, previous)) changed++
   if (progress) atomicWrite(safePath(root, '.vitepress/wiki-progress-status.json'), JSON.stringify(progress, null, 2) + '\n')
   if (!quiet) console.log('Synced ' + report.article_count + ' articles, ' + report.asset_count + ' assets; changed=' + changed + ', deleted=' + deleted + ', missing=' + missing.length + ', excluded=' + excluded.length + ', errors=' + errors.length)
   return report

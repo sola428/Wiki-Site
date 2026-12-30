@@ -27,3 +27,19 @@ test('bookmarks hydrate only from valid article keys', () => {
   assert.deepEqual([...get('["page.html","page.html"]')], ['page.html'])
   for (const invalid of ['{', '{}', '["/"]', '["https://example.org/page.html"]']) assert.throws(() => get(invalid))
 })
+
+test('progress keeps the sidebar chapter and section numbers without renaming articles', () => {
+  const [basic, detail, plain] = articleDirectory([
+    ...['基礎', '詳細'].map(text => ({ text, items: [{ text: 'HTML・CSS', items: [
+      { text: 'Grid', chapterNumber: 11, items: [{ text: '列', sectionNumber: 3, link: '/' + text + '/99_列.html' }] }
+    ] }] })),
+    { text: 'Figma', items: [{ text: '基本', link: '/Figma/01_基本.html' }] }
+  ])
+  assert.equal(basic.progressGroup, '基礎 › HTML・CSS › 11章 Grid')
+  assert.equal(detail.progressGroup, '詳細 › HTML・CSS › 11章 Grid')
+  assert.equal(detail.sectionNumber, 3)
+  assert.equal(detail.title, '列')
+  assert.deepEqual(detail.parents, ['詳細', 'HTML・CSS', 'Grid'])
+  assert.equal(plain.progressGroup, 'Figma')
+  assert.equal(plain.sectionNumber, undefined)
+})

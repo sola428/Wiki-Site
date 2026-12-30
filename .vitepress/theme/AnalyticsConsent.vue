@@ -22,12 +22,12 @@ function select(value) {
 
 <template>
   <aside v-if="enabled && (settings || choice === 'unknown')" class="analytics"
-    :class="{ 'analytics-inline': inline || settings }" aria-label="アクセス解析の設定">
+    :class="{ 'analytics-inline': inline || settings, 'analytics-settings': settings, 'is-granted': settings && choice === 'granted' }" aria-label="アクセス解析の設定">
     <div class="analytics-panel">
       <p v-if="settings" role="status">
-        <template v-if="choice === 'granted'">このブラウザーではアクセス解析を許可しています。</template>
-        <template v-else-if="choice === 'denied'">このブラウザーではアクセス解析を許可していません。</template>
-        <template v-else>まだ選択していません。アクセス解析は停止中です。</template>
+        <template v-if="choice === 'granted'">アクセス解析は許可中</template>
+        <template v-else-if="choice === 'denied'">アクセス解析は停止中</template>
+        <template v-else>アクセス解析は未選択</template>
       </p>
       <template v-else>
         <h2>アクセス解析について</h2>
@@ -50,8 +50,22 @@ function select(value) {
 .analytics-panel { width: 380px; max-width: 100%; max-height: calc(100dvh - 24px); overflow: auto; padding: 18px; border: 1px solid var(--vp-c-divider); border-radius: 10px; background: var(--vp-c-bg); box-shadow: 0 4px 20px #0002; }
 .analytics-inline { position: static; width: 100%; max-width: none; margin-top: 18px; }
 .analytics-inline .analytics-panel { width: 100%; max-height: none; box-shadow: none; }
-.analytics p[role="status"] { margin: 0; font-size: 15px; }
-.analytics p[role="status"] + .analytics-actions { max-width: 22rem; }
+.analytics-settings .analytics-panel {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px;
+  width: fit-content; padding: 8px 10px 8px 14px; background: var(--vp-c-bg-soft);
+}
+.analytics-settings p[role="status"] {
+  display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 500;
+}
+.analytics-settings p[role="status"]::before {
+  content: ""; width: 8px; height: 8px; border-radius: 50%; background: #788680;
+}
+.analytics-settings .analytics-actions { margin: 0; gap: 8px; }
+.analytics-settings .analytics-actions button { min-height: 36px; padding: 5px 12px; }
+.analytics-settings button:hover { border-color: var(--vp-c-brand-1); color: var(--vp-c-brand-1); }
+.analytics-settings.is-granted .analytics-panel { background: var(--vp-c-brand-soft); border-color: #afd2bd; }
+.analytics-settings.is-granted p[role="status"] { color: var(--vp-c-brand-1); }
+.analytics-settings.is-granted p[role="status"]::before { background: var(--vp-c-brand-1); }
 .analytics-links { display: grid; justify-items: start; gap: 6px; }
 .analytics h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
 .analytics p { margin: 8px 0; }
@@ -60,6 +74,11 @@ function select(value) {
 .analytics button { min-height: 40px; padding: 8px 12px; border: 1px solid var(--vp-c-divider); border-radius: 6px; background: var(--vp-c-bg); cursor: pointer; }
 .analytics button:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 3px; }
 .analytics-actions button { flex: 1; white-space: nowrap; }
+@media (max-width: 370px) {
+  .analytics-settings .analytics-panel { gap: 8px; padding: 6px 8px; }
+  .analytics-settings p[role="status"] { font-size: 13px; gap: 5px; }
+  .analytics-settings .analytics-actions button { padding-inline: 8px; }
+}
 @media print { .analytics { display: none; } }
 @media (max-width: 420px) { .analytics-panel { width: calc(100vw - 24px); } }
 </style>

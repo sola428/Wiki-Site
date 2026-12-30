@@ -19,7 +19,7 @@ const lessons = computed(() => props.articles.filter(item => isCheckableArticle(
 const completed = computed(() => lessons.value.filter(item => understanding?.isChecked(item.key)).length)
 const progressDialog = ref()
 const progressItems = computed(() => lessons.value.map(item => ({
-  id: item.key, title: item.title, group: item.parents.join(' › '),
+  id: item.key, title: item.title, group: item.progressGroup, sectionNumber: item.sectionNumber,
   status: understanding.isChecked(item.key) ? 'solved' : 'new'
 })))
 function updateChecks(keys, status) {
@@ -106,7 +106,9 @@ onUnmounted(() => {
             <path d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
-        <a class="site-navigation__title" :href="withBase('/')">{{ title }}</a>
+        <a class="site-navigation__title" :href="withBase('/')">
+          <img :src="withBase('/wiki-logo.svg')" :alt="title" width="987" height="106">
+        </a>
       </div>
       <button class="wiki-search" type="button" aria-label="記事を検索" aria-haspopup="dialog"
         aria-keyshortcuts="Control+k Meta+k" @click="openDialog(finder, 'search')">

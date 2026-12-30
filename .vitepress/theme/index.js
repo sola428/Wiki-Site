@@ -6,10 +6,11 @@ import SiteFooter from './SiteFooter.vue'
 import Flashcards from './Flashcards.vue'
 import LearnedCards from './LearnedCards.vue'
 import StudyDemo from './StudyDemo.vue'
-import WikiProgress from './WikiProgress.vue'
-import DefaultTheme from 'vitepress/theme'
+import DefaultTheme from 'vitepress/theme-without-fonts'
 import AnimationPlayer from './AnimationPlayer.vue'
 import SidebarLayout from './SidebarLayout.vue'
+import '@fontsource-variable/noto-sans-jp'
+import '@fontsource-variable/jetbrains-mono'
 import './style.css'
 import './layout.css'
 
@@ -38,6 +39,5 @@ export default {
     app.component('workbook', Workbook)
     app.component('LearnedCards', LearnedCards)
     app.component('StudyDemo', StudyDemo)
-    app.component('WikiProgress', WikiProgress)
   }
 }

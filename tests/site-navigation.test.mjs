@@ -46,7 +46,12 @@ test('the header saves only published articles and keeps bookmarks separate from
   try{
     assert.equal(byClass(view.root,'sidebar-progress')[0].props['aria-haspopup'],'dialog')
     assert.equal(byClass(view.root,'wiki-search').length,1)
-    assert.equal(all(view.root,n=>n.tag==='img').length,0)
+    const [home]=byClass(view.root,'site-navigation__title')
+    const logos=all(home,n=>n.tag==='img')
+    assert.equal(home.props.href,'/')
+    assert.equal(logos.length,1)
+    assert.equal(logos[0].props.src,'/wiki-logo.svg')
+    assert.equal(logos[0].props.alt,view.data.theme.value.siteTitle)
     const save=byClass(view.root,'wiki-bookmark')[0]
     assert.equal(save.props['aria-pressed'],false)
     save.props.onClick()

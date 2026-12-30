@@ -1,13 +1,20 @@
 import { articleKey } from './article-understanding.mjs'
 
 // Use only the navigation already published by VitePress.
-export function articleDirectory(items, parents = []) {
+export function articleDirectory(items, parents = [], progressParents = parents) {
   return items.flatMap(item => {
-    if (item.items) return articleDirectory(item.items, item.text ? [...parents, item.text] : parents)
+    if (item.items) {
+      if (!item.text) return articleDirectory(item.items, parents, progressParents)
+      const heading = item.chapterNumber ? item.chapterNumber + '章 ' + item.text : item.text
+      return articleDirectory(item.items, [...parents, item.text], [...progressParents, heading])
+    }
     const key = articleKey(item.link)
     if (!key) return []
     const title = item.text
-    return [{ key, title, link: item.link, parents, search: normalize([...parents, title].join(' ')) }]
+    return [{
+      key, title, link: item.link, parents, search: normalize([...parents, title].join(' ')),
+      progressGroup: progressParents.join(' › '), sectionNumber: item.sectionNumber
+    }]
   })
 }
 

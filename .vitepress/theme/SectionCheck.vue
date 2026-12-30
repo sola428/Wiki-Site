@@ -71,6 +71,7 @@ async function move(index) {
 summary, button, a { cursor: pointer; color: var(--vp-c-brand-1); font-weight: 650; }
 summary { padding-block: .7rem; }
 .section-check > summary { padding: 1rem; background: var(--vp-c-brand-soft); border-radius: .8rem; }
+.section-check > summary:hover > strong { text-decoration: underline; text-underline-offset: 4px; }
 .section-check[open] > summary { border-radius: .8rem .8rem 0 0; }
 summary span { font-size: .85rem; margin-left: .5rem; white-space: nowrap; }
 .practice { padding: clamp(.75rem, 3vw, 1.35rem); }

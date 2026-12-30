@@ -3,10 +3,20 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import MarkdownIt from 'markdown-it'
-import { ROOT, synchronize, safePath, inside, watchSource } from '../scripts/sync.mjs'
+import { ROOT, synchronize, digest, recentArticles, safePath, inside, watchSource } from '../scripts/sync.mjs'
 import { checkDocs, checkSite } from '../scripts/check.mjs'
 import { slugify } from '../.vitepress/slugify.mjs'
 import { localTarget, publicLinks } from '../.vitepress/public-links.mjs'
+
+test('home updates promote only changed lessons and keep dates across repeated syncs', () => {
+  const policy = { article_roots: ['articles', '08_暗記'], deny_components: [], deny_files: [], deny_prefixes: [], exclude: [] }
+  const files = { 'articles/a.md': digest('Text\n'), 'articles/b.md': digest('Old'), 'articles/c.md': '1' }
+  const old = { files, recent_articles: recentArticles(files, null, policy, '2026-01-01') }
+  const next = { 'index.md': '2', 'articles/a.md': digest('Text\r\n'), 'articles/b.md': digest('New'), '08_暗記/cards.md': '1', 'articles/pic.svg': '1' }
+  const list = recentArticles(next, old, policy, '2026-01-02', rel => rel === 'articles/a.md' ? 'Text\r\n' : 'New')
+  assert.deepEqual(list, [{ file: 'articles/b.md', date: '2026-01-02' }, { file: 'articles/a.md', date: '2026-01-01' }])
+  assert.deepEqual(recentArticles(next, { files: next, recent_articles: list }, policy, '2026-01-03'), list)
+})
 
 describe('one-way sync', () => {
   let base, source, site

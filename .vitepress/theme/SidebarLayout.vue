@@ -1,6 +1,6 @@
 <script setup>
 import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, provide, ref, watch } from 'vue'
-import DefaultTheme from 'vitepress/theme'
+import DefaultTheme from 'vitepress/theme-without-fonts'
 import SiteNavigation from './SiteNavigation.vue'
 import CurrentArticle from './CurrentArticle.vue'
 import { articleDirectory } from './article-directory.mjs'
