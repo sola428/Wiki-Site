@@ -1,7 +1,7 @@
 {
   "version": 1,
   "article_count": 235,
-  "asset_count": 181,
+  "asset_count": 182,
   "files": {
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/01_widthが箱ごとに決まる流れ.md": "ca0f5d23a8f790815bee5b6caed907e4dad24ebb9de8ccffb366353818548097",
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/02_marginとpaddingの違い.md": "180a273aa246f5dabae6abd83da4e402edba3bfd38aa4f6f6efd34798edce637",
@@ -13,7 +13,7 @@
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/08_正のmarginと後続のY座標.md": "49ca81c8f9263e10c8aac6257af950e4726f5e9cc7528657d5cba3b287fc5f23",
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/09_負のmarginを含むマージン相殺.md": "2d1e8390ba4a365716bbc5ccf2a66b2c23a3d55e08e9a772191b1ff81592001f",
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/10_負のmargin同士のマージン相殺.md": "034a07885e2cde87913fa022c17e6632fdcbcd25b4ee8976d1112065176735c5",
-    "01_導入/01_HTML・CSS/05_ボックスとdisplay/11_paddingと負のmarginによる位置調整.md": "1f52bdc62cbbf16dec83a665ccd6c63908aa83870aa65b02079f4bac671e8dfc",
+    "01_導入/01_HTML・CSS/05_ボックスとdisplay/11_paddingと負のmarginによる位置調整.md": "e3814008faebf0a1532692435a1a4b56d977d1ea31a8e2a3884b79ce57e7eba4",
     "01_導入/01_HTML・CSS/08_インラインと行の仕組み/01_テキストや画像はどう配置される.md": "98174feb2f8cf25e2a590b76f568e7dfe3fb9dcf32f5b848d955c1792376691a",
     "01_導入/01_HTML・CSS/08_インラインと行の仕組み/02_インラインブロックとインラインボックスの違い.md": "26e2ba872a799ef95af217544a26cb3eba71f31250f1452451bca2e7b08e6426",
     "01_導入/01_HTML・CSS/08_インラインと行の仕組み/03_疑似要素は行内とFlexでどう並ぶか.md": "10d547eb2d543a9f9ffbc460774b14bd69b28ed450992e107e6a2b49d46ec6ea",
@@ -390,6 +390,7 @@
     "07_実演/html-css/01_05_08_positive-margin-y.html": "e2295e701a6179f23ec67608a0c030be8ba9a4600cac3f0c035172268da17a6d",
     "07_実演/html-css/01_05_09_mixed-margin-collapse.html": "919de2ab5ece7e07bd7ca8621974eb3451fc6c08b98d7b7a502490329aa8989d",
     "07_実演/html-css/01_05_10_negative-margin-collapse.html": "07faf8feb0298e3b3293a9c4aefaeb9255b6768e03cd67a81a8be6d30cc45dd5",
+    "07_実演/html-css/01_05_11_padding-negative-margin.html": "76975ff8e19f5906f7c7edb65c2472aa2643ebdf0abd97db92bca7f4a7033c75",
     "07_実演/html-css/02_05_05_blockification.html": "7fcb2d956621de6e6ea7fbc2c35fd1d67e6ef2e79c599990478964891a710075",
     "07_実演/html-css/02_08_07_anchor-inline.html": "b8435b553e7aa38d89fe051d40abe17d127a69bce820558c9ab5446646de21e9",
     "07_実演/html-css/02_09_02_fixed-size.html": "e3115370e5fdcb7d879964a2ff17765f8e59e06a9c8a8e1c9e970e9b478cf77a",
@@ -454,6 +455,7 @@
     "07_実演/html-css/01_05_08_positive-margin-y.html",
     "07_実演/html-css/01_05_09_mixed-margin-collapse.html",
     "07_実演/html-css/01_05_10_negative-margin-collapse.html",
+    "07_実演/html-css/01_05_11_padding-negative-margin.html",
     "07_実演/html-css/02_05_05_blockification.html",
     "07_実演/html-css/02_08_07_anchor-inline.html",
     "07_実演/html-css/02_09_02_fixed-size.html",
@@ -610,6 +612,11 @@
     },
     {
       "page": "01_導入/01_HTML・CSS/05_ボックスとdisplay/10_負のmargin同士のマージン相殺.md",
+      "url": "https://www.w3.org/TR/CSS22/box.html#collapsing-margins",
+      "embedded": false
+    },
+    {
+      "page": "01_導入/01_HTML・CSS/05_ボックスとdisplay/11_paddingと負のmarginによる位置調整.md",
       "url": "https://www.w3.org/TR/CSS22/box.html#collapsing-margins",
       "embedded": false
     },
@@ -2107,6 +2114,10 @@
   "errors": [],
   "recent_articles": [
     {
+      "file": "01_導入/01_HTML・CSS/05_ボックスとdisplay/11_paddingと負のmarginによる位置調整.md",
+      "date": "2027-01-01"
+    },
+    {
       "file": "01_導入/01_HTML・CSS/05_ボックスとdisplay/10_負のmargin同士のマージン相殺.md",
       "date": "2027-01-01"
     },
@@ -2116,10 +2127,6 @@
     },
     {
       "file": "01_導入/01_HTML・CSS/05_ボックスとdisplay/09_負のmarginを含むマージン相殺.md",
-      "date": "2027-01-01"
-    },
-    {
-      "file": "01_導入/01_HTML・CSS/05_ボックスとdisplay/11_paddingと負のmarginによる位置調整.md",
       "date": "2027-01-01"
     },
     {
