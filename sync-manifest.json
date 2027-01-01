@@ -1,7 +1,7 @@
 {
   "version": 1,
   "article_count": 235,
-  "asset_count": 178,
+  "asset_count": 180,
   "files": {
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/01_widthが箱ごとに決まる流れ.md": "ca0f5d23a8f790815bee5b6caed907e4dad24ebb9de8ccffb366353818548097",
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/02_marginとpaddingの違い.md": "180a273aa246f5dabae6abd83da4e402edba3bfd38aa4f6f6efd34798edce637",
@@ -10,8 +10,8 @@
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/05_borderがあると親子のマージン相殺は起こらない.md": "f1d37c2d0d89091f08a9f0759e57317266f1959047577d9d54c78ec050f99a7f",
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/06_Flex・Gridではマージン相殺が起こらない.md": "b1b66d5146b947bcef2d0d3683cf781a9a8c1f7eedfff379470c4b818e419442",
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/07_負のmarginの基本.md": "198783c335eebdb92cb7384e50c167d0c94e650a4c430091888526011af01c48",
-    "01_導入/01_HTML・CSS/05_ボックスとdisplay/08_正のmarginと後続のY座標.md": "ef593ff88a25d2e8c43af2b8d1d720de14c321bc5e3d1db1568c6e8e61445063",
-    "01_導入/01_HTML・CSS/05_ボックスとdisplay/09_負のmarginを含むマージン相殺.md": "1fb6e3fafc8c2d1528f6a1e8fdb3b732523dbb1ea0e6b915ac1826a74412c7d6",
+    "01_導入/01_HTML・CSS/05_ボックスとdisplay/08_正のmarginと後続のY座標.md": "49ca81c8f9263e10c8aac6257af950e4726f5e9cc7528657d5cba3b287fc5f23",
+    "01_導入/01_HTML・CSS/05_ボックスとdisplay/09_負のmarginを含むマージン相殺.md": "2d1e8390ba4a365716bbc5ccf2a66b2c23a3d55e08e9a772191b1ff81592001f",
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/10_負のmargin同士のマージン相殺.md": "b362cb2c3392707d44ccc132dda8a04eef624c040d65c38d3eb17784e789c80e",
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/11_paddingと負のmarginによる位置調整.md": "1f52bdc62cbbf16dec83a665ccd6c63908aa83870aa65b02079f4bac671e8dfc",
     "01_導入/01_HTML・CSS/08_インラインと行の仕組み/01_テキストや画像はどう配置される.md": "98174feb2f8cf25e2a590b76f568e7dfe3fb9dcf32f5b848d955c1792376691a",
@@ -237,8 +237,8 @@
     "06_画像/02_img/html-css/01_05_05_親子のマージン相殺_paddingとborderなし.svg": "5e6e6bad0a8154e3923a0f515439ff216eab2abfe2b598c015414d89be11b8d5",
     "06_画像/02_img/html-css/01_05_06_兄弟のマージン相殺比較_整理版.svg": "f9a4e506a4537ef83723622cbc231019ddf382b19f2492b184b703e65867af82",
     "06_画像/02_img/html-css/01_05_06_親子のマージン相殺比較_整理版.svg": "0b6332abfa29d15694c82c78e1affaa21154317de3f070a2130a76a78407f132",
-    "06_画像/02_img/html-css/01_05_08_正のmarginと累積するY座標.svg": "bd0c3c0722a84a114d889db0c2276f76d29ff3dc9f407d6054b3acca14903f49",
-    "06_画像/02_img/html-css/01_05_09_正と負のmarginの相殺.svg": "3a726ee7f752eb43f4370c4efe2e9efa04bb9135ea53ce4e367997a787661061",
+    "06_画像/02_img/html-css/01_05_08_正のmarginと累積するY座標_整理版.svg": "f4f3c900b59d34afe85356b875c49a0387b58b7eb0f243baffe3820a84e35ae1",
+    "06_画像/02_img/html-css/01_05_09_正と負のmarginの相殺_整理版.svg": "0254bd302fedb27bab018ba597d255ca6115e6d2f417e638956a0405bdf34d24",
     "06_画像/02_img/html-css/01_05_10_負のmargin同士の相殺.svg": "0272a97eec643ae16598956756a56ff7db16021ca065a1b78a886e819f6f831d",
     "06_画像/02_img/html-css/01_05_11_paddingと負のmargin_前の要素のmargin.svg": "6621d13f00d8a33e30e00f3e226954cbc7d48c32faf09485545d561868831b14",
     "06_画像/02_img/html-css/01_05_11_paddingと負のmargin_親のpadding.svg": "67391809c434e2a4d61cb0224aa75a4f0e23a348675bdf2aa7842239394d9281",
@@ -387,6 +387,8 @@
     "07_実演/html-css/01_05_05_margin-padding-border.html": "2b93c80769a2246b137366ee1e89de46f65f363a5a5cc518273bde3512b844d2",
     "07_実演/html-css/01_05_06_margin-collapse-flex-grid.html": "726ae446bbb7322cce7f3f821050a09a53ed425b18b8d418a2a6b9f1ae0847dd",
     "07_実演/html-css/01_05_07_negative-margin-v2.html": "c16acdb90ef945b207d1608ac3a0e6a46a317a6bd34af706bcff4d6c1f8cacfa",
+    "07_実演/html-css/01_05_08_positive-margin-y.html": "e2295e701a6179f23ec67608a0c030be8ba9a4600cac3f0c035172268da17a6d",
+    "07_実演/html-css/01_05_09_mixed-margin-collapse.html": "919de2ab5ece7e07bd7ca8621974eb3451fc6c08b98d7b7a502490329aa8989d",
     "07_実演/html-css/02_05_05_blockification.html": "7fcb2d956621de6e6ea7fbc2c35fd1d67e6ef2e79c599990478964891a710075",
     "07_実演/html-css/02_08_07_anchor-inline.html": "b8435b553e7aa38d89fe051d40abe17d127a69bce820558c9ab5446646de21e9",
     "07_実演/html-css/02_09_02_fixed-size.html": "e3115370e5fdcb7d879964a2ff17765f8e59e06a9c8a8e1c9e970e9b478cf77a",
@@ -414,7 +416,7 @@
     "08_暗記/09_Webの仕組み・公開.md": "c8e0620d116bb230e96f99f47fd92c7a4dfc1d72b7257f871a6c93a5a369623b",
     "08_暗記/資格試験/01_ITパスポート.md": "4414a293ee8b342d9f3fa0d144c8d76ba7bdf8e4383ed4b8dca5faaf5d700906",
     "08_暗記/資格試験/01_ITパスポート_覚えたリスト.md": "82e9e2387382454c5e4019a89e2a6b6f41ddc44f94c512d9483cf6c0938195d1",
-    "09_問題集/01_HTML・CSS/05_ボックスとdisplay.md": "691ea4cdf27f4476f24b96ee4484528aefc406f8b5537bb429d1b5287fa537d4",
+    "09_問題集/01_HTML・CSS/05_ボックスとdisplay.md": "ef8315f79d50d9e7cae40d028239926053bcff94afa9ef6eb87c081d36ba5542",
     "09_問題集/01_問題集.md": "e1b8ddce45a747dff936b68a06c143be94a38b5f72b8bc68e24bf8871e08ec0d",
     "privacy.md": "534baa7b2cde1b10dad002dd67a25b1242e81fe4c7439a500db1a6cbb155e2c4",
     "terms.md": "75f21331c24faf8dee08b1fc804a0bcd1b6f035c5b24361c5e321c0564cc7125",
@@ -447,6 +449,8 @@
     "07_実演/html-css/01_05_05_margin-padding-border.html",
     "07_実演/html-css/01_05_06_margin-collapse-flex-grid.html",
     "07_実演/html-css/01_05_07_negative-margin-v2.html",
+    "07_実演/html-css/01_05_08_positive-margin-y.html",
+    "07_実演/html-css/01_05_09_mixed-margin-collapse.html",
     "07_実演/html-css/02_05_05_blockification.html",
     "07_実演/html-css/02_08_07_anchor-inline.html",
     "07_実演/html-css/02_09_02_fixed-size.html",
@@ -594,6 +598,11 @@
     {
       "page": "01_導入/01_HTML・CSS/05_ボックスとdisplay/08_正のmarginと後続のY座標.md",
       "url": "https://www.w3.org/TR/CSS2/visuren.html#block-formatting",
+      "embedded": false
+    },
+    {
+      "page": "01_導入/01_HTML・CSS/05_ボックスとdisplay/09_負のmarginを含むマージン相殺.md",
+      "url": "https://www.w3.org/TR/CSS2/box.html#collapsing-margins",
       "embedded": false
     },
     {
@@ -2090,6 +2099,14 @@
   "errors": [],
   "recent_articles": [
     {
+      "file": "01_導入/01_HTML・CSS/05_ボックスとdisplay/08_正のmarginと後続のY座標.md",
+      "date": "2027-01-01"
+    },
+    {
+      "file": "01_導入/01_HTML・CSS/05_ボックスとdisplay/09_負のmarginを含むマージン相殺.md",
+      "date": "2027-01-01"
+    },
+    {
       "file": "01_導入/01_HTML・CSS/05_ボックスとdisplay/11_paddingと負のmarginによる位置調整.md",
       "date": "2027-01-01"
     },
@@ -2120,14 +2137,6 @@
     {
       "file": "01_導入/01_HTML・CSS/05_ボックスとdisplay/02_marginとpaddingの違い.md",
       "date": "2026-12-27"
-    },
-    {
-      "file": "02_基礎/01_HTML・CSS/09_レイアウト/06_gapとmarginとpaddingを使い分ける.md",
-      "date": "2026-12-22"
-    },
-    {
-      "file": "02_基礎/01_HTML・CSS/11_Grid/01_Gridはどんなレイアウトで使う.md",
-      "date": "2026-12-22"
     }
   ]
 }
