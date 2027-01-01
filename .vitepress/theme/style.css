@@ -19,6 +19,23 @@
   line-height: 1.9;
   overflow-wrap: anywhere;
 }
+.vp-doc .wiki-plans {
+  container-type: inline-size;
+  margin: 20px 0;
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+.wiki-plans > div {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr);
+  gap: 4px 24px;
+  padding: 16px 0;
+  border-top: 1px solid var(--vp-c-divider);
+}
+.wiki-plans dt { color: var(--vp-c-brand-1); font-weight: 650; font-variant-numeric: tabular-nums; }
+.wiki-plans dd { margin: 0; line-height: 1.85; }
+@container (max-width: 630px) {
+  .wiki-plans > div { grid-template-columns: 1fr; }
+}
 .vp-doc img {
   max-width: 100%;
   height: auto;

@@ -7,7 +7,7 @@ import { parseFragment } from 'parse5'
 import { SaxesParser } from 'saxes'
 import { progressStatus } from './progress.mjs'
 import { localTarget } from '../.vitepress/public-links.mjs'
-import { isArticlePage, isPolicyPage } from '../.vitepress/site-pages.mjs'
+import { isArticlePage, isSiteInfoPage } from '../.vitepress/site-pages.mjs'
 
 export const ROOT = fileURLToPath(new URL('../', import.meta.url))
 const md = new MarkdownIt({ html: true })
@@ -34,7 +34,7 @@ export function blocked(rel, policy) {
     || policy.exclude.some(x => rel === x || rel.startsWith(x.replace(/\/$/, '') + '/'))
 }
 export const allowed = (rel, roots, policy) => !blocked(rel, policy) && roots.some(x => rel.startsWith(x.replace(/\/$/, '') + '/'))
-export const allowedPolicyPage = (rel, policy) => isPolicyPage(rel) && policy.site_pages?.includes(rel) && !blocked(rel, policy)
+export const allowedSiteInfoPage = (rel, policy) => isSiteInfoPage(rel) && policy.site_pages?.includes(rel) && !blocked(rel, policy)
 // The index belongs to the site. Only numbered chapter files directly
 // inside configured subjects can come from the source Wiki.
 export function allowedWorkbook(rel, policy) {
@@ -121,7 +121,7 @@ export function recentArticles(files, previous, policy, date, read) {
     return digest(text) !== before && digest(text.replaceAll('\n', '\r\n')) !== before
   }))
   const retained = (previous?.recent_articles ?? []).filter(({ file }) => articles.includes(file) && !changed.has(file))
-  return [...Array.from(changed, file => ({ file, date })), ...retained].slice(0, 10)
+  return [...Array.from(changed, file => ({ file, date })), ...retained]
 }
 
 // The homepage can also be refreshed from the existing public snapshot alone.
@@ -187,7 +187,7 @@ export function synchronize(sourceInput, rootInput = ROOT, { quiet = false } = {
   }
   for (const rel of policy.site_pages || []) {
     const article = rel.endsWith('.md') && allowed(rel, [...policy.article_roots, ...policy.reference_roots], policy)
-    if (!article && !allowedPolicyPage(rel, policy)) throw new Error('Site page outside publication policy: ' + rel)
+    if (!article && !allowedSiteInfoPage(rel, policy)) throw new Error('Site page outside publication policy: ' + rel)
     const file = safePath(root, 'pages/' + rel)
     if (!exists(file) || !fs.statSync(file).isFile()) throw new Error('Site page is missing: ' + rel)
     files.set(rel, readArticle(rel))

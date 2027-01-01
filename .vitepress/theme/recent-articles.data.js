@@ -6,6 +6,6 @@ export default {
   watch: [fileURLToPath(manifest)],
   load() {
     const { recent_articles = [] } = JSON.parse(readFileSync(manifest, 'utf8'))
-    return recent_articles.slice(0, 5)
+    return recent_articles
   }
 }

@@ -1,10 +1,12 @@
 <script setup>
 import { computed, inject } from 'vue'
+import { useData, withBase } from 'vitepress'
 import SidebarEntry from './SidebarEntry.vue'
 import { understandingKey } from './article-understanding.mjs'
 
 const props = defineProps({ items: { type: Array, required: true }, savedCount: Number })
 defineEmits(['saved'])
+const { page } = useData()
 const understanding = inject(understandingKey)
 const home = computed(() => props.items.find(item => item.link === '/'))
 const study = computed(() => props.items.find(item => item.text === '暗記' && item.items))
@@ -14,6 +16,8 @@ const chapters = computed(() => props.items.filter(item => item !== home.value &
 <template>
   <div class="chapter-sidebar">
     <SidebarEntry v-if="home" :item="home" />
+    <a class="chapter-link" :href="withBase('/updates.html')"
+      :aria-current="page.relativePath === 'updates.md' ? 'page' : undefined">更新予定</a>
     <button type="button" class="saved-articles" aria-haspopup="dialog" @click="$emit('saved')">
       保存した記事 <span>{{ savedCount }}</span>
     </button>

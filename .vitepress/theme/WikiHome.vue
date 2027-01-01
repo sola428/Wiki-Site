@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useData, withBase } from 'vitepress'
 import { data as updates } from './recent-articles.data.js'
 import { articleDirectory } from './article-directory.mjs'
@@ -13,6 +13,24 @@ const recent = computed(() => {
     return article ? [{ ...article, date }] : []
   })
 })
+
+const pageSize = 5
+const page = ref(1)
+const pageCount = computed(() => Math.ceil(recent.value.length / pageSize))
+const visibleArticles = computed(() => recent.value.slice((page.value - 1) * pageSize, page.value * pageSize))
+const pageNumbers = computed(() => {
+  const first = Math.max(1, Math.min(page.value - 2, pageCount.value - 4))
+  return Array.from({ length: Math.min(5, pageCount.value) }, (_, index) => first + index)
+})
+
+const list = ref(null)
+const listHeight = ref(null)
+function changePage(number) {
+  if (number === page.value || number < 1 || number > pageCount.value) return
+  // Keep the controls stationary even if the last page has fewer than five articles.
+  if (page.value === 1) listHeight.value = list.value.getBoundingClientRect().height + 'px'
+  page.value = number
+}
 </script>
 
 <template>
@@ -25,8 +43,8 @@ const recent = computed(() => {
 
     <section v-if="recent.length" aria-labelledby="recent-articles">
       <h2 id="recent-articles">最近更新した記事</h2>
-      <ul>
-        <li v-for="article in recent" :key="article.key">
+      <ul ref="list" :style="{ height: page === 1 ? null : listHeight }" :class="{ paged: page > 1 }">
+        <li v-for="article in visibleArticles" :key="article.key">
           <a :href="withBase(article.link)">
             <time :datetime="article.date">{{ article.date.replaceAll('-', '.') }}</time>
             <span class="headline">{{ article.title }}</span>
@@ -38,6 +56,14 @@ const recent = computed(() => {
           </a>
         </li>
       </ul>
+      <nav v-if="pageCount > 1" class="recent-pages" aria-label="最近更新した記事のページ切り替え">
+        <button type="button" :disabled="page === 1" aria-label="前のページ" @click="changePage(page - 1)">前</button>
+        <button v-for="number in pageNumbers" :key="number" type="button"
+          :aria-current="number === page ? 'page' : undefined" :aria-label="number + 'ページ目'"
+          @click="changePage(number)">{{ number }}</button>
+        <button type="button" :disabled="page === pageCount" aria-label="次のページ" @click="changePage(page + 1)">次</button>
+        <span class="sr-only" role="status">{{ pageCount }}ページ中{{ page }}ページ目</span>
+      </nav>
     </section>
   </div>
 </template>
@@ -69,7 +95,7 @@ h1 span { display: inline-block; }
   line-height: 1.95;
   color: #3e524b;
 }
-.wiki-home section { border-top: 2px solid #244b40; }
+.wiki-home section { position: relative; border-top: 2px solid #244b40; }
 .wiki-home section h2 { margin: 0; padding: 25px 0 21px; font-size: clamp(21px, 2.36cqw, 26px); }
 .wiki-home ul { margin: 0; padding: 0; list-style: none; }
 .wiki-home ul li { margin: 0; border-top: 1px solid var(--vp-c-divider); }
@@ -95,6 +121,41 @@ svg { color: var(--vp-c-brand-1); }
   text-underline-offset: 4px;
 }
 .wiki-home li a:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 2px; }
+.wiki-home ul.paged {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  box-shadow: inset 0 -1px var(--vp-c-divider);
+}
+.paged li { display: grid; flex: 1 0 auto; max-height: 20%; min-height: min-content; }
+.wiki-home .paged li a { align-content: center; padding-block: 4px; }
+.wiki-home .paged li a:focus-visible { outline-offset: -2px; }
+/* Use the existing 32px gap above the footer without adding to the page height. */
+.recent-pages {
+  position: absolute;
+  inset: 100% 0 auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(2px, 1cqw, 8px);
+  height: 32px;
+  color: var(--vp-c-brand-1);
+  font-size: 14px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.recent-pages button {
+  min-width: 32px;
+  height: 26px;
+  padding-inline: 5px;
+  border-radius: 6px;
+  line-height: 1;
+}
+.recent-pages button:disabled { opacity: .45; cursor: default; }
+.recent-pages button:enabled:hover { background: var(--vp-c-brand-soft); }
+.recent-pages button[aria-current="page"] { background: var(--vp-c-brand-1); color: white; }
+.recent-pages button:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 1px; }
+.recent-pages .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @container (max-width: 710px) {
   .home-intro { padding: 14px 0 32px; }
   .subject { font-size: 12px; }

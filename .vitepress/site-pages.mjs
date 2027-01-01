@@ -1,3 +1,3 @@
-// Only these two root-level documents can be published as site policies.
-export const isPolicyPage = file => file === 'privacy.md' || file === 'terms.md'
-export const isArticlePage = file => file.endsWith('.md') && file !== 'index.md' && !isPolicyPage(file)
+// These site-owned pages are published separately from learning articles.
+export const isSiteInfoPage = file => file === 'privacy.md' || file === 'terms.md' || file === 'updates.md'
+export const isArticlePage = file => file.endsWith('.md') && file !== 'index.md' && !isSiteInfoPage(file)

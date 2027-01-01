@@ -18,6 +18,19 @@ test('home updates promote only changed lessons and keep dates across repeated s
   assert.deepEqual(recentArticles(next, { files: next, recent_articles: list }, policy, '2026-01-03'), list)
 })
 
+test('home retains older pages and promotes a changed article only once', () => {
+  const policy = { article_roots: ['articles'], deny_components: [], deny_files: [], deny_prefixes: [], exclude: [] }
+  const files = Object.fromEntries(Array.from({ length: 200 }, (_, i) => ['articles/' + i + '.md', digest('first')]))
+  const previous = { files, recent_articles: recentArticles(files, null, policy, '2026-01-01') }
+  const last = 'articles/199.md'
+  const next = { ...files, [last]: digest('changed') }
+  const list = recentArticles(next, previous, policy, '2026-01-02', () => 'changed')
+  assert.equal(list.length, 200)
+  assert.equal(new Set(list.map(item => item.file)).size, 200)
+  assert.deepEqual(list[0], { file: last, date: '2026-01-02' })
+  assert.deepEqual(list.at(-1), { file: 'articles/198.md', date: '2026-01-01' })
+})
+
 describe('one-way sync', () => {
   let base, source, site
   const write = (rel, text) => { const p = path.join(source, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, text) }
@@ -168,20 +181,24 @@ describe('one-way sync', () => {
     assert.deepEqual(fs.readFileSync(path.join(source, 'articles/日本語.md')), original)
     checkDocs(site)
   })
-  test('only named policies come from the site, without adding articles or exposing root Wiki files', () => {
+  test('only named information pages come from the site, without adding articles or exposing root Wiki files', () => {
     const configPath = path.join(site, 'config/publish.json')
     const policy = JSON.parse(fs.readFileSync(configPath))
     fs.mkdirSync(path.join(site, 'pages'))
     write('privacy.md', '# Private draft')
     write('terms.md', '# Private draft')
-    policy.site_pages = ['terms.md', 'privacy.md']
+    write('updates.md', '# Private draft')
+    policy.site_pages = ['terms.md', 'privacy.md', 'updates.md']
     fs.writeFileSync(configPath, JSON.stringify(policy))
     assert.throws(sync, /Site page is missing/)
     fs.writeFileSync(path.join(site, 'pages/terms.md'), '# Terms\n\n[Privacy](./privacy.md)')
     fs.writeFileSync(path.join(site, 'pages/privacy.md'), '# Privacy')
+    fs.writeFileSync(path.join(site, 'pages/updates.md'), '# Updates')
     const report = sync()
     assert.equal(report.article_count, 1)
     assert.equal(fs.readFileSync(path.join(site, 'docs/privacy.md'), 'utf8'), '# Privacy')
+    assert.equal(fs.readFileSync(path.join(site, 'docs/updates.md'), 'utf8'), '# Updates')
+    assert.ok(!report.recent_articles.some(item => item.file === 'updates.md'))
     checkDocs(site)
     policy.site_pages = ['terms.md']
     fs.writeFileSync(configPath, JSON.stringify(policy))
