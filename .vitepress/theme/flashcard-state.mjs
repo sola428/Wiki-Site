@@ -1,3 +1,4 @@
+import { reviewQueue } from './flashcard-review.mjs'
 import { cardId } from './flashcard-categories.mjs'
 
 export const storageKey = 'sw428.wiki.flashcards.v1'
@@ -25,15 +26,15 @@ export function validBatchSize(value) {
 export function createStudy(cards = [], history = {}, random = Math.random, batchSize = defaultBatchSize) {
   const study = {
     cards: [...cards], history: cleanHistory(history), batchSize: validBatchSize(batchSize) ? batchSize : defaultBatchSize,
-    startQuestion: 0, queue: [], batchIds: [], order: [], visited: [], index: 0, revealed: false, shuffled: false,
+    review: null, startQuestion: 0, queue: [], batchIds: [], order: [], visited: [], index: 0, revealed: false, shuffled: false,
     get current() { return this.cards.find(c => c.id === this.order[this.index]) || null },
     get canGoBack() { return this.visited.length > 0 || this.index > 0 },
     get knownCount() { return this.cards.filter(c => this.history[c.id] === true).length },
     get remainingCount() { return this.cards.length - this.knownCount },
     get percent() { return this.cards.length ? Math.round(this.knownCount / this.cards.length * 100) : 0 },
-    get hasMore() { return this.cards.some(c => this.history[c.id] !== true && !this.batchIds.includes(c.id)) },
+    get hasMore() { return this.review ? this.queue.some(id => !this.batchIds.includes(id)) : this.cards.some(c => this.history[c.id] !== true && !this.batchIds.includes(c.id)) },
     reconcile(preferred) {
-      const allowed = new Set(this.cards.filter(c => this.history[c.id] !== true).map(c => c.id))
+      const allowed = this.review ? new Set(this.queue) : new Set(this.cards.filter(c => this.history[c.id] !== true).map(c => c.id))
       this.order = this.batchIds.filter(id => allowed.has(id))
       const found = this.order.indexOf(preferred)
       this.index = found >= 0 ? found : Math.max(0, Math.min(this.index, this.order.length - 1))
@@ -42,7 +43,7 @@ export function createStudy(cards = [], history = {}, random = Math.random, batc
     startBatch(preferred) {
       const offset = Math.max(0, this.startQuestion - 1)
       const ordered = [...this.cards.slice(offset), ...this.cards.slice(0, offset)]
-      const eligible = ordered.filter(c => this.history[c.id] !== true).map(c => c.id)
+      const eligible = this.review ? reviewQueue(this, ordered) : ordered.filter(c => this.history[c.id] !== true).map(c => c.id)
       if (this.shuffled) {
         const first = this.startQuestion ? 1 : 0
         for (let i = eligible.length - 1; i > first; i--) {
@@ -55,7 +56,7 @@ export function createStudy(cards = [], history = {}, random = Math.random, batc
     },
     selectBatch(preferred) {
       this.visited = []
-      const eligible = new Set(this.cards.filter(c => this.history[c.id] !== true).map(c => c.id))
+      const eligible = this.review ? new Set(this.queue) : new Set(this.cards.filter(c => this.history[c.id] !== true).map(c => c.id))
       this.queue = this.queue.filter(id => eligible.has(id))
       this.batchIds = this.batchSize ? this.queue.slice(0, this.batchSize) : [...this.queue]
       this.index = 0
@@ -65,6 +66,26 @@ export function createStudy(cards = [], history = {}, random = Math.random, batc
       const previous = new Set(this.batchIds)
       this.queue = [...this.queue.filter(id => !previous.has(id)), ...this.queue.filter(id => previous.has(id))]
       this.selectBatch()
+    },
+    refreshReview(preferred, force = false) {
+      const eligible = reviewQueue(this, this.cards)
+      const allowed = new Set(eligible)
+      const old = new Set(this.queue)
+      const added = eligible.filter(id => !old.has(id))
+      this.queue = [...added, ...this.queue.filter(id => allowed.has(id))]
+      this.batchIds = this.batchIds.filter(id => allowed.has(id))
+      if (force && preferred && !this.batchIds.includes(preferred)) {
+        if (!this.queue.includes(preferred)) this.queue.unshift(preferred)
+        this.batchIds.unshift(preferred)
+      }
+      if (!this.batchIds.length || !this.batchSize) {
+        this.batchIds = this.batchSize ? this.queue.slice(0, this.batchSize) : [...this.queue]
+      } else if (added.length) {
+        const slots = Math.max(0, this.batchSize - this.batchIds.length)
+        this.batchIds.push(...added.filter(id => !this.batchIds.includes(id)).slice(0, slots))
+      }
+      this.index = 0
+      this.reconcile(preferred)
     },
     setCards(next) { const current = this.current?.id; this.cards = [...next]; this.startQuestion = 0; this.startBatch(current) },
     restore(next) { const current = this.current?.id; this.history = cleanHistory(next); this.startBatch(current) },
@@ -90,7 +111,7 @@ export function createStudy(cards = [], history = {}, random = Math.random, batc
         this.reconcile(previous)
         return changed
       }
-      if (step > 0 && this.current) this.visited.push(this.current.id)
+      if (step > 0 && this.current) this.visited.push(this.review ? { id: this.current.id } : this.current.id)
       this.index = this.order.length ? (this.index + step + this.order.length) % this.order.length : 0
       this.revealed = false
       return false

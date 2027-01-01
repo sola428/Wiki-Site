@@ -10,6 +10,9 @@ import { countsKey, loadCounts, saveCounts, recordRating, resetCounts } from './
 import { explanationURL, extractExplanation } from './flashcard-explanations.mjs'
 import { blocksSwipe, createSwipe } from './flashcard-swipe.mjs'
 
+import { freshReview, subjectRound, missingCards, grade, resetReview, summarize, reviewQueue, nextReviewTime } from './flashcard-review.mjs'
+import { openJournal, reviewSignal } from './flashcard-journal.mjs'
+
 const { page } = useData()
 const deck = computed(() => decks.find(item => item.path === page.value.relativePath))
 const selection = reactive({ ...defaultSelection(decks, page.value.relativePath), practice: 'all' })
@@ -52,6 +55,173 @@ const batchSizes = computed(() => batchSizeOptions(selectedCards.value.length, s
 const starts = computed(() => startQuestionOptions(selectedCards.value.length))
 const counts = ref({}), countsNotice = ref(''), modal = ref(''), dialog = ref()
 const termDialog = ref(), term = ref(null)
+const web = computed(() => selection.purpose === 'Web制作')
+const groups = Object.fromEntries(listTechnologies(decks, 'Web制作').map(technology => [
+  technology, selectCards(decks, { purpose: 'Web制作', technology }).map(c => c.id)
+]))
+const webCards = decks.flatMap(d => d.cards).filter(c => Object.values(groups).some(ids => ids.includes(c.id)))
+const review = ref(freshReview())
+const events = ref([]), range = ref('subject'), round = ref(0), logPage = ref(0)
+const archiveError = ref(''), resetAll = ref(false)
+const scope = computed(() => range.value === 'subject' ? selection.technology : '')
+const currentRound = computed(() => scope.value ? subjectRound(review.value, scope.value) : review.value.round)
+const summary = computed(() => summarize(events.value, scope.value, round.value))
+const displayed = computed(() => web.value && range.value === 'web' ? webCards : selectedCards.value)
+const displayedCounts = computed(() => web.value && range.value !== 'counts' ? summary.value.counts : counts.value)
+const nextDue = computed(() => study.review ? nextReviewTime(study) : Infinity)
+const clockText = ms => new Date(ms).toLocaleString('ja-JP')
+function cardStatus(card) {
+  const m = review.value.cards[card.id]
+  const missing = missingCards(card, study.history)
+  if (missing.length) return '未解放 · 必要なカード ' + missing.join('、')
+  if (!m) return study.history[card.id] ? '習得済み（引継ぎ）' : '未回答'
+  return (m.hits >= 3 ? '★ クリア' : '○ ' + m.hits + ' / 3') + ' · 次回 ' + clockText(m.due)
+}
+let journal, pending = Promise.resolve(), disposed = false, failed = false
+let started = null, opened = false, duration = null, timer, stamp = 0
+function invalidateTiming() { stamp++; started = null }
+function startTiming() {
+  invalidateTiming()
+  opened = false
+  duration = null
+  const n = stamp
+  if (!study.review || !study.current || reviewCard.value || modal.value || term.value) return
+  window.requestAnimationFrame?.(() => {
+    if (stamp === n && !document.hidden) started = performance.now()
+  })
+}
+function measured() { return started == null ? null : Math.max(0, performance.now() - started) }
+watch(() => study.revealed, value => {
+  if (value && !opened) { opened = true; duration = measured() }
+}, { flush: 'sync' })
+watch([activeCard, ready, web], startTiming, { flush: 'post' })
+watch([modal, term], invalidateTiming, { flush: 'sync' })
+function checkTime() {
+  if (!study.review || disposed || !ready.value || reviewCard.value || modal.value || term.value || document.hidden) return
+  const current = study.current?.id
+  const revealed = study.revealed
+  if (reviewQueue(study, study.cards).some(id => !study.queue.includes(id))) {
+    study.refreshReview(current)
+    if (current && study.current?.id === current) study.revealed = revealed
+  }
+}
+function loadStudy(cards = selectedCards.value) {
+  study.review = web.value ? review.value : null
+  study.setCards(cards)
+}
+function restoreReview(saved) {
+  if (saved) {
+    review.value = saved
+    for (const [id, known] of Object.entries(saved.mastery || {})) {
+      if (known == null) delete study.history[id]
+      else study.history[id] = known
+    }
+  }
+  study.review = web.value ? review.value : null
+  study.startBatch()
+}
+function reportStorageError() {
+  failed = true
+  archiveError.value = '復習履歴を保存できません。ほかのタブや空き容量を確認して開き直してください。'
+}
+async function syncReview() {
+  if (!journal || disposed) return
+  const saved = await journal.read()
+  if (!saved || disposed || saved.version <= review.value.version) return
+  restoreCounts()
+  restore()
+  restoreReview(saved)
+  if (modal.value === 'counts') events.value = await journal.all()
+}
+function commit(event, ids) {
+  const state = review.value
+  event.seq = ++state.version
+  state.mastery ||= {}
+  for (const id of ids) state.mastery[id] = study.history[id] ?? null
+  if (!journal || failed) {
+    events.value.push(event)
+    persistCounts()
+    persist()
+    return
+  }
+  const snapshot = JSON.parse(JSON.stringify(state))
+  const record = JSON.parse(JSON.stringify(event))
+  pending = pending.then(async () => {
+    if (failed) return
+    await journal.append(snapshot, record)
+    persistCounts()
+    persist()
+    try { window.localStorage.setItem(reviewSignal, String(record.seq)) } catch {}
+  }).catch(reportStorageError)
+}
+async function openRecords() {
+  resetAll.value = false
+  range.value = 'counts'
+  round.value = 0
+  logPage.value = 0
+  if (journal && !failed) {
+    try { await pending; events.value = await journal.all() } catch { reportStorageError() }
+  }
+}
+function changeRange(value) {
+  range.value = value
+  round.value = currentRound.value
+  logPage.value = 0
+}
+function saveFile() {
+  const file = new Blob([JSON.stringify({ version: 1, state: review.value, events: events.value })], { type: 'application/json' })
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(file)
+  link.download = 'Web制作_復習履歴.json'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+}
+function rateWeb(value) {
+  const id = study.current?.id
+  if (!id || !ready.value || failed) return
+  const state = review.value
+  const previous = state.cards[id]
+  const entry = { id, ok: value, previous, wasKnown: study.history[id] === true, seq: state.version + 1 }
+  const event = grade(state, id, selection.technology, value, { revealed: opened, ms: opened ? duration : measured() })
+  study.visited.push(entry)
+  study.history[id] = state.cards[id].hits >= 3
+  counts.value = recordRating(counts.value, id, value)
+  commit(event, [id])
+  study.refreshReview(study.order[study.index + 1])
+  focusQuestion()
+}
+function backWeb() {
+  const last = study.visited.pop()
+  if (!last) {
+    if (study.index > 0) { study.index--; study.revealed = false }
+    return
+  }
+  if (last.seq) {
+    const state = review.value
+    if (last.previous) state.cards[last.id] = last.previous
+    else delete state.cards[last.id]
+    state.answers--
+    study.history[last.id] = last.wasKnown
+    const item = counts.value[last.id]
+    const field = last.ok ? 'known' : 'unknown'
+    if (item?.[field]) item[field]--
+    commit({ op: 'undo', target: last.seq, at: Date.now() }, [last.id])
+  }
+  study.refreshReview(last.id, true)
+}
+function resetWeb() {
+  const subject = resetAll.value ? '' : selection.technology
+  const label = subject || 'Web制作の全分野'
+  if (failed || !window.confirm(label + 'の一巡を終了し、○の数・復習予定・解放状態を初期化しますか？ 過去の回答と回数表の集計は残ります。')) return
+  const event = resetReview(review.value, study.history, groups, subject)
+  commit(event, subject ? groups[subject] : Object.values(groups).flat())
+  study.startBatch()
+  closeModal()
+  focusQuestion()
+}
+function visibilityChanged() { invalidateTiming(); checkTime() }
+
+
 let termRequest
 async function showExplanation(event) {
   if (event.defaultPrevented || event.button > 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
@@ -78,7 +248,7 @@ async function showExplanation(event) {
 function termClosed() { termRequest?.abort(); term.value = null }
 function closeTerm() { termDialog.value.close(); termClosed() }
 const remembered = computed(() => learnedCards(decks, study.history))
-function openModal(kind) { modal.value = kind; swipe.cancel(); dialog.value?.show() }
+function openModal(kind) { if (kind === 'counts' && web.value) openRecords(); modal.value = kind; swipe.cancel(); dialog.value?.show() }
 function closeModal() { dialog.value?.close(); modal.value = '' }
 function closeActiveDialog() { if (term.value) closeTerm(); else closeModal() }
 function restoreCounts() {
@@ -129,7 +299,7 @@ watch([() => study.current, notice, settingsNotice], ([card, warning, settingsWa
 })
 const questionNumber = computed(() => selectedCards.value.findIndex(card => card.id === study.current?.id) + 1)
 watch(() => page.value.relativePath, () => { Object.assign(selection, defaultSelection(decks, page.value.relativePath), { practice: 'all' }); if (ready.value) openLinkedCard() })
-watch(selectedCards, cards => { swipe.cancel(); study.setCards(cards) })
+watch(selectedCards, cards => { swipe.cancel(); loadStudy(cards) })
 function restore() {
   const result = loadHistory(() => window.localStorage)
   study.restore(result.history)
@@ -142,6 +312,7 @@ function persist() {
 function focusQuestion() { nextTick(() => question.value?.focus({ preventScroll: true })) }
 function rate(value) {
   if (reviewCard.value) return
+  if (study.review) return rateWeb(value)
   const id = study.current?.id
   if (study.rate(value)) {
     counts.value = recordRating(counts.value, id, value)
@@ -165,6 +336,7 @@ function changeStartQuestion(value) {
   if (study.setStartQuestion(value)) swipe.cancel()
 }
 function move(step) {
+  if (study.review && step < 0) return backWeb()
   if (study.move(step)) persist()
 }
 function startNextBatch() { study.nextBatch(); focusQuestion() }
@@ -209,13 +381,43 @@ function keyboard(event) {
   else { pressedRating.value = event.key === ' ' ? 'known' : 'unknown'; rate(event.key === ' ') }
 }
 function storageChanged(event) {
+  if (event.key === reviewSignal) { pending.then(syncReview).catch(reportStorageError); return }
   if (event.key === countsKey || event.key === null) restoreCounts()
   if (event.key === phoneticKey || event.key === null) phonetic.value = loadPhonetic(() => window.localStorage)
   if (event.key === settingsKey || event.key === null) restoreSettings()
   if (event.key === storageKey || event.key === null) restore()
 }
-onMounted(() => { phonetic.value = loadPhonetic(() => window.localStorage); restoreSettings(); restore(); restoreCounts(); ready.value = true; openLinkedCard(); window.addEventListener('hashchange', openLinkedCard); window.addEventListener('popstate', openLinkedCard); window.addEventListener('storage', storageChanged); window.addEventListener('keydown', keyboard); window.addEventListener('click', restoreSurroundings); window.addEventListener('keyup', releaseRatingKey); window.addEventListener('pointerup', clearRatingPress); window.addEventListener('pointercancel', clearRatingPress); window.addEventListener('blur', clearRatingPress) })
+onMounted(async () => {
+  phonetic.value = loadPhonetic(() => window.localStorage)
+  restoreSettings()
+  restore()
+  restoreCounts()
+  if (window.indexedDB) {
+    try {
+      journal = await openJournal(window.indexedDB)
+      const saved = await journal.read()
+      if (disposed) { journal.close(); return }
+      restoreReview(saved)
+    } catch { journal = null }
+  }
+  if (disposed) return
+  if (!journal) {
+    archiveError.value = '一巡の記録はこの画面を開いている間だけ有効です。ブラウザの保存設定を確認してください。'
+    restoreReview()
+  }
+  ready.value = true
+  openLinkedCard()
+  window.addEventListener('blur', invalidateTiming)
+  document.addEventListener?.('visibilitychange', visibilityChanged)
+  timer = window.setInterval?.(checkTime, 1000)
+  window.addEventListener('hashchange', openLinkedCard); window.addEventListener('popstate', openLinkedCard); window.addEventListener('storage', storageChanged); window.addEventListener('keydown', keyboard); window.addEventListener('click', restoreSurroundings); window.addEventListener('keyup', releaseRatingKey); window.addEventListener('pointerup', clearRatingPress); window.addEventListener('pointercancel', clearRatingPress); window.addEventListener('blur', clearRatingPress) })
 onUnmounted(() => {
+  disposed = true
+  invalidateTiming()
+  window.clearInterval?.(timer)
+  window.removeEventListener('blur', invalidateTiming)
+  document.removeEventListener?.('visibilitychange', visibilityChanged)
+  pending.finally(() => journal?.close())
   termRequest?.abort()
   window.removeEventListener('hashchange', openLinkedCard)
   window.removeEventListener('popstate', openLinkedCard)
@@ -271,10 +473,10 @@ onUnmounted(() => {
         <div class="study-progress__actions">
           <button type="button" class="learned-link" :disabled="!ready" @click="openModal('learned')">覚えたリスト</button>
           <button type="button" class="counts-link" :disabled="!ready" @click="openModal('counts')">回数表</button>
-          <button type="button" class="reset" :disabled="!ready || !study.cards.length" @click="reset">リセット</button>
+          <button type="button" v-if="!web" class="reset" :disabled="!ready || !study.cards.length" @click="reset">リセット</button>
         </div>
         <p class="study-progress__position" v-if="study.order.length"><strong>{{ study.index + 1 }} / {{ study.order.length }}問</strong></p>
-        <p class="study-progress__position" v-else>{{ study.cards.length ? '完了' : '準備中' }}</p>
+        <p class="study-progress__position" v-else>{{ web && study.cards.length ? '待機中' : study.cards.length ? '完了' : '準備中' }}</p>
         <p class="study-progress__mastery">習得率 {{ study.percent }}%・覚えた {{ study.knownCount }}問</p>
         <progress class="study-progress__bar" :value="study.knownCount" :max="study.cards.length || 1" aria-label="選択範囲の習得率" />
       </section>
@@ -322,12 +524,20 @@ onUnmounted(() => {
         </nav>
       </template>
       <div v-else class="empty" role="status" @pointerdown.passive="beginSwipe" @pointerup="endSwipe" @pointercancel="swipe.cancel()" @click.capture="blockSwipeClick">
+        <template v-if="web && study.cards.length">
+          <h2>{{ Number.isFinite(nextDue) ? '今の復習はここまでです' : '今出題できる問題はありません' }}</h2>
+          <p v-if="Number.isFinite(nextDue)">次の復習は {{ clockText(nextDue) }} ごろです。後で開いても続けられます。</p>
+          <p v-else>「回数表」で、習得済みのカードと応用問題の解放条件を確認できます。</p>
+        </template>
+        <template v-else>
         <h2>{{ study.hasMore ? 'このセットをすべて覚えました' : study.cards.length ? '全問、習得済みです' : selection.technology ? 'この選択範囲の問題は準備中です' : 'この用途の問題は準備中です' }}</h2>
         <p v-if="study.hasMore">未習得の問題は、あと{{ study.remainingCount }}問あります。</p>
         <p v-else>{{ study.cards.length ? 'もう一度出題するには、上の「リセット」を使ってください。' : '問題が追加されると、ここから学習できます。' }}</p>
         <button v-if="study.hasMore" type="button" class="primary" @click="startNextBatch">次のセットへ</button>
+        </template>
       </div>
     </div>
+    <p v-if="web && archiveError" class="notice" role="status">{{ archiveError }}</p>
     <p v-show="!cardOnly" v-if="countsNotice" class="notice" role="status">{{ countsNotice }}</p>
     <button v-if="modal || term" class="dialog-backdrop" type="button" tabindex="-1" aria-label="一覧・解説を閉じる" @click="closeActiveDialog" @wheel.prevent />
     <dialog ref="dialog" class="history-modal" :class="{ 'hide-phonetic': !phonetic }" aria-labelledby="history-modal-title" @close="modal = ''">
@@ -348,16 +558,64 @@ onUnmounted(() => {
         </article>
       </template>
       <template v-else-if="modal === 'counts'">
-        <p>選択中の用途・技術分野の全問題です。回数はこのブラウザに保存します。</p>
-        <button type="button" class="counts-reset" :disabled="!selectedCards.length" @click="clearCounts">回数をリセット</button>
+        <template v-if="web">
+          <div class="review-filters">
+            <label>表示
+              <select class="review-range" :value="range" @change="changeRange($event.target.value)">
+                <option value="counts">回数表（{{ selection.technology }}）</option>
+                <option value="subject">{{ selection.technology }}の履歴</option>
+                <option value="web">Web制作全体の履歴</option>
+              </select>
+            </label>
+            <label v-if="range !== 'counts'">期間
+              <select class="review-round" v-model.number="round" @change="logPage = 0">
+                <option :value="0">全期間</option>
+                <option v-for="r in currentRound" :key="r" :value="currentRound-r+1">第{{ currentRound-r+1 }}巡{{ r === 1 ? '（今回）' : '' }}</option>
+              </select>
+            </label>
+          </div>
+          <details class="review-help">
+            <summary>復習・解放・一巡のしくみ</summary>
+            <p>○は答えを見る前に思い出せたとき、次へ（→）はもう一度練習したいときに押します。戻る操作で直前の判定を取り消せます。スワイプだけでは採点しません。</p>
+            <p>○の後は1分、5分、30分、3時間、1日、3日、7日、14日、30日、60日、90日を目安に再出題します。表示から0.5秒以内に答えを開かず○なら一段先に延ばします。×は別の2問を挟むか20秒後に復習します。</p>
+            <p>一巡で○が合計3回になると★クリア。×を挟んでも累計は減りません。3回目だけは即答でも次の復習を24時間後にします。以前の「覚えた」は引き継ぎます。必要な基本カードがすべてクリアになると応用問題が開きます。</p>
+            <p>一巡は使い始めまたはリセットから次のリセットまでです。分野のリセットはその分野だけ、全体リセットはWeb制作と全分野の一巡を更新します。回数表の「回数をリセット」は表示用の回数だけを消します。</p>
+            <p>新しい履歴はこのブラウザに自動保存します。導入前の回数は元の回数表に残り、日時の分からない過去分は一巡の履歴に加えません。ブラウザのデータ消去で記録は失われます。</p>
+          </details>
+          <details class="review-help review-reset">
+            <summary>一巡をリセット</summary>
+            <p>リセットする範囲を選んでください。過去の一巡の記録は残ります。</p>
+            <p><label><input type="radio" v-model="resetAll" :value="false"> {{ selection.technology }}だけ（第{{ subjectRound(review, selection.technology) }}巡を終了）</label></p>
+            <p><label><input type="radio" v-model="resetAll" :value="true"> Web制作全体（第{{ review.round }}巡と各分野の一巡を終了）</label></p>
+            <button type="button" class="review-confirm" @click="resetWeb">一巡をリセット</button>
+          </details>
+          <template v-if="range !== 'counts'">
+            <p class="review-total">学習 {{ summary.days }} 日 ・ 回答 {{ summary.rows.length }} 回 ・ ○ {{ summary.known }} 回 ・ × {{ summary.rows.length - summary.known }} 回 ・ 即答 {{ summary.fast }} 回</p>
+            <details class="review-help">
+              <summary>回答履歴を開く</summary>
+              <p v-if="!summary.rows.length">この期間の回答はまだありません。</p>
+              <p v-for="item in summary.rows.slice(logPage*30, logPage*30+30)" :key="item.seq">
+                {{ clockText(item.at) }}　{{ item.id }}　{{ item.fast ? '即答○' : item.ok ? '○' : '×' }}
+                {{ item.ms == null ? '' : (item.ms/1000).toFixed(2)+'秒' }}
+              </p>
+              <button type="button" v-if="logPage" @click="logPage--">新しい30件</button>
+              <button type="button" v-if="(logPage+1)*30 < summary.rows.length" @click="logPage++">前の30件</button>
+            </details>
+            <button type="button" class="review-export" @click="saveFile">Web制作の全履歴を保存（JSON）</button>
+          </template>
+        </template>
+        <p v-if="!web || range === 'counts'">選択中の用途・技術分野の全問題です。回数はこのブラウザに保存します。</p>
+        <button type="button" v-if="!web || range === 'counts'" class="counts-reset" :disabled="!selectedCards.length" @click="clearCounts">回数をリセット</button>
         <p v-if="countsNotice" role="status">{{ countsNotice }}</p>
         <div class="counts-scroll">
           <table class="counts-table">
             <caption class="sr-only">各問題で○・×を押した回数</caption>
             <thead><tr><th scope="col">問題</th><th scope="col">○</th><th scope="col">×</th></tr></thead>
-            <tbody><tr v-for="(card, index) in selectedCards" :key="card.id">
-              <th scope="row"><span>問題{{ index + 1 }}</span><div v-html="card.questionHtml" /></th>
-              <td>{{ counts[card.id]?.known || 0 }}</td><td>{{ counts[card.id]?.unknown || 0 }}</td>
+            <tbody><tr v-for="(card, index) in displayed" :key="card.id">
+              <th scope="row"><span>問題{{ index + 1 }}</span><div v-html="card.questionHtml" />
+                <small v-if="web && range === 'counts'" class="review-state">{{ card.id }} · {{ cardStatus(card) }}</small>
+                <small v-else-if="web">{{ card.id }}</small></th>
+              <td>{{ displayedCounts[card.id]?.known || 0 }}</td><td>{{ displayedCounts[card.id]?.unknown || 0 }}</td>
             </tr></tbody>
           </table>
         </div>
@@ -513,4 +771,13 @@ button.dialog-backdrop, button.dialog-backdrop:hover:not(:disabled) { position: 
   .study-progress__actions { justify-content: flex-start; }
   .study-progress__mastery { text-align: left; }
 }
+.review-filters { display: flex; gap: 12px; flex-wrap: wrap; margin: 12px 0; }
+.review-filters label { display: grid; gap: 4px; max-width: 100%; }
+.review-filters select { border: 1px solid var(--vp-c-divider); border-radius: 6px; padding: 6px 10px; background: var(--vp-c-bg); color: inherit; }
+.review-help { margin: 12px 0; }
+.review-help summary, .review-state { color: var(--vp-c-brand-1); }
+.review-help summary { cursor: pointer; }
+.review-help p, .review-total { margin: 8px 0; font-size: 14px; }
+.review-help button, .review-confirm, .review-export { margin: 8px 12px 8px 0; color: var(--vp-c-brand-1); }
+.review-state { display: block; overflow-wrap: anywhere; margin-top: 6px; }
 </style>

@@ -126,7 +126,7 @@ test('card-only mode hides surrounding UI, retains the card controls, and restor
   } finally { view.dispose() }
 })
 
-test('shortcuts open answers with Down, advance with Right and mark known with Space', async () => {
+test('web shortcuts grade a card once, then wait until it is due', async () => {
   const view = mount()
   try {
     await Vue.nextTick()
@@ -141,21 +141,24 @@ test('shortcuts open answers with Down, advance with Right and mark known with S
     view.press('ArrowRight')
     await Vue.nextTick()
     assert.equal(loadHistory(() => view.storage).history['HTML-002'], false)
-    assert.equal(view.byClass('prompt').props.innerHTML, '問題1')
+    assert(view.byClass('empty'))
     assert.equal(view.byClass('answer'), undefined)
+    assert.equal(loadHistory(() => view.storage).history['HTML-001'], false)
+    view.press('ArrowUp')
+    await Vue.nextTick()
+    assert.equal(view.byClass('prompt').props.innerHTML, '問題2')
     view.press(' ')
     await Vue.nextTick()
-    assert.equal(loadHistory(() => view.storage).history['HTML-001'], true)
-    assert.equal(view.byClass('prompt').props.innerHTML, '問題2')
-    view.press('ArrowDown')
-    await Vue.nextTick()
-    assert(view.byClass('answer'))
+    assert.equal(loadHistory(() => view.storage).history['HTML-002'], false)
+    assert.equal(loadCounts(() => view.storage).counts['HTML-002'].known, 1)
   } finally { view.dispose() }
 })
 
 
 test('rating feedback lasts only while a rating pointer or shortcut key is held', async () => {
-  const view = mount()
+  const controlsDeck = structuredClone(fixture)
+  controlsDeck[0].cards.push({ ...fixture[0].cards[0], id: 'HTML-003' })
+  const view = mount(await compileComponent(componentUrl, controlsDeck))
   try {
     await Vue.nextTick()
     const known = () => find(view.root, node => node.tag === 'button' && node.props?.['aria-label'] === '覚えた')
@@ -222,7 +225,8 @@ test('card-only grading remains usable and completion restores the full UI so th
     assert(view.byClass('empty'))
     assert(!view.classes.has('wiki-card-only'))
     assert.notEqual(view.byClass('study-progress').style.display, 'none')
-    assert.equal(view.byClass('reset').props.disabled, false)
+    assert.equal(view.byClass('reset'), undefined)
+    assert.equal(view.byClass('counts-link').props.disabled, false)
   } finally { view.dispose() }
 })
 
@@ -256,7 +260,8 @@ test('both rating buttons are enabled before revealing and the keyboard guide re
     }
     const history = loadHistory(() => view.storage).history
     assert.equal(history['HTML-001'], false)
-    assert.equal(history['HTML-002'], true)
+    assert.equal(history['HTML-002'], false)
+    assert.equal(loadCounts(() => view.storage).counts['HTML-002'].known, 1)
   } finally { view.dispose() }
 })
 
@@ -301,12 +306,12 @@ test('ArrowUp goes to the previous card, hides its answer and keeps editing keys
   } finally { view.dispose() }
 })
 
-test('progress actions group the learned list, counts and reset', async () => {
+test('web reset is only inside the counts panel', async () => {
   const view = mount()
   try {
     await Vue.nextTick()
     const actions = view.byClass('study-progress__actions')
-    assert.equal(view.byClass('reset').text, 'リセット')
+    assert.equal(view.byClass('reset'), undefined)
     const link = view.byClass('learned-link')
     assert.equal(link.text, '覚えたリスト')
     assert.equal(link.tag, 'button')
@@ -314,7 +319,12 @@ test('progress actions group the learned list, counts and reset', async () => {
     await Vue.nextTick()
     assert.equal(view.byClass('history-modal').open, true)
     assert(actions.children.indexOf(link) < actions.children.indexOf(view.byClass('counts-link')))
-    assert(actions.children.indexOf(view.byClass('counts-link')) < actions.children.indexOf(view.byClass('reset')))
+    view.byClass('modal-close').props.onClick()
+    await Vue.nextTick()
+    view.byClass('counts-link').props.onClick()
+    await Vue.nextTick()
+    assert(view.byClass('review-reset'))
+    assert(view.byClass('review-confirm'))
   } finally { view.dispose() }
 })
 
@@ -399,7 +409,7 @@ test('controls stay Back, Known, Next even with a saved former order', async () 
   } finally { view.dispose() }
 })
 
-test('back restores a learned question, preserves its position, saves the redo and works after completion', async () => {
+test('back restores the previous web question, saves the redo and works after completion', async () => {
   const view = mount()
   try {
     await Vue.nextTick()
@@ -419,7 +429,7 @@ test('back restores a learned question, preserves its position, saves the redo a
     assert(view.press('ArrowUp').defaultPrevented)
     await Vue.nextTick()
     assert.equal(view.byClass('question-number').text, '全2問中 2問目')
-    assert.equal(loadHistory(() => view.storage).history['HTML-001'], true)
+    assert.equal(loadHistory(() => view.storage).history['HTML-001'], false)
     assert.equal(loadHistory(() => view.storage).history['HTML-002'], false)
   } finally { view.dispose() }
 })
@@ -630,13 +640,15 @@ test('modal counts survive mastery reset, counts reset preserves mastery, and mo
     view.byClass('counts-reset').props.onClick()
     await Vue.nextTick()
     assert.deepEqual(loadCounts(() => view.storage).counts, {})
-    assert.equal(loadHistory(() => view.storage).history['HTML-001'], true)
+    assert.equal(loadHistory(() => view.storage).history['HTML-001'], false)
     view.byClass('modal-close').props.onClick()
     await Vue.nextTick()
     view.press('ArrowRight')
     await Vue.nextTick()
     const second = loadCounts(() => view.storage).counts
-    view.byClass('reset').props.onClick()
+    view.byClass('counts-link').props.onClick()
+    await Vue.nextTick()
+    view.byClass('review-confirm').props.onClick()
     await Vue.nextTick()
     assert.deepEqual(loadCounts(() => view.storage).counts, second)
     assert.deepEqual(loadHistory(() => view.storage).history, {})
@@ -706,7 +718,7 @@ test('failed term loads keep an article fallback and modified clicks retain nati
   } finally {globalThis.fetch=savedFetch;view.dispose()}
 })
 
-test('Space marks known once and cannot grade while editing, modified, held or in a modal', async () => {
+test('Space records one web success and cannot grade while editing, modified, held or in a modal', async () => {
   const view = mount()
   try {
     await Vue.nextTick()
@@ -716,7 +728,7 @@ test('Space marks known once and cannot grade while editing, modified, held or i
     await Vue.nextTick()
     assert.equal(view.byClass('prompt').props.innerHTML, '問題2')
     assert.equal(view.byClass('answer'), undefined)
-    assert.deepEqual(loadHistory(() => view.storage).history, { 'HTML-001': true })
+    assert.deepEqual(loadHistory(() => view.storage).history, { 'HTML-001': false })
     assert.deepEqual(loadCounts(() => view.storage).counts['HTML-001'], { known: 1, unknown: 0 })
     view.byClass('counts-link').props.onClick()
     await Vue.nextTick()
@@ -885,10 +897,10 @@ test('every deck offers the same purposes and switches between web, apps and exa
       choose('Web制作')
       await Vue.nextTick()
       assert.equal(view.byClass('prompt').props.innerHTML, '問題2')
-      assert.deepEqual(loadHistory(() => view.storage).history, {'HTML-001':true,'ITP-001':false})
+      assert.deepEqual(loadHistory(() => view.storage).history, {'HTML-001':false,'ITP-001':false})
       view.byClass('learned-link').props.onClick()
       await Vue.nextTick()
-      assert(view.byClass('remembered-card'))
+      assert.equal(view.byClass('remembered-card'), undefined)
     } finally { view.dispose() }
   }
 })
