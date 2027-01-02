@@ -104,7 +104,7 @@ onUnmounted(() => {
       :opened="state.opened" :compact="state.compact" @toggle="menu.toggle" @close="closeMenu" />
     <DefaultTheme.Layout>
       <template #doc-before>
-        <CurrentArticle :parents="current?.parents" />
+        <CurrentArticle :parents="current?.parents" @browse="trigger.openGroup($event)" />
       </template>
       <template #doc-footer-before>
         <SectionCheck v-if="checkable && frontmatter.sectionChecks?.length" :key="page.relativePath"

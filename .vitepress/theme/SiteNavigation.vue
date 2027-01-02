@@ -32,7 +32,7 @@ const saved = ref(new Set())
 const savedArticles = computed(() => props.articles.filter(item => saved.value.has(item.key)))
 const marked = computed(() => saved.value.has(props.current?.key))
 const notice = ref('')
-defineExpose({ button })
+defineExpose({ button, openGroup: parents => openDialog(finder.value, 'group', parents) })
 
 function restore(event) {
   if (event?.key && event.key !== bookmarkKey) return
@@ -53,13 +53,13 @@ function toggleBookmark(key) {
     notice.value = 'この記事の保存状態は再読み込みまで有効です。'
   }
 }
-async function openDialog(target, mode) {
+async function openDialog(target, mode, parents) {
   if (props.opened) {
     emit('close')
     await nextTick()
     button.value?.focus()
   }
-  target.open(mode)
+  target.open(mode, parents)
 }
 function shortcut(event) {
   if (event.isComposing || event.defaultPrevented || event.altKey || event.shiftKey) return

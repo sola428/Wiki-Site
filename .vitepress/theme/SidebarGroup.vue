@@ -16,6 +16,8 @@ const chapters = computed(() => props.items.filter(item => item !== home.value &
 <template>
   <div class="chapter-sidebar">
     <SidebarEntry v-if="home" :item="home" />
+    <a class="chapter-link" :href="withBase('/introduction.html')"
+      :aria-current="page.relativePath === 'introduction.md' ? 'page' : undefined">はじめに</a>
     <a class="chapter-link" :href="withBase('/updates.html')"
       :aria-current="page.relativePath === 'updates.md' ? 'page' : undefined">更新予定</a>
     <button type="button" class="saved-articles" aria-haspopup="dialog" @click="$emit('saved')">

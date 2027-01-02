@@ -393,6 +393,40 @@ describe('one-way sync', () => {
     fs.writeFileSync(builtDemo, '<iframe title="Preview" src="https://example.com"></iframe>')
     assert.throws(() => checkSite(site), /Unexpected active embed/)
   })
+  test('built links must point to sections created by the linked workbook demo', () => {
+    const demo = 'demos/html-css/quiz.html'
+    const config = path.join(site, 'config/publish.json')
+    const policy = JSON.parse(fs.readFileSync(config, 'utf8'))
+    fs.writeFileSync(config, JSON.stringify({ ...policy, demo_roots: ['demos/html-css'] }))
+    const html = `<div id="questions"></div><script>
+const qs=[{"id":"EX-000028"},{"id":"EX-000029"},{"id":"EX-000030"}];
+const $ = s => document.querySelector(s);
+for (const q of qs) {
+  const section = document.createElement('section');
+  section.id = q.id;
+  $('#questions').append(section);
+}
+</script>`
+    write(demo, html)
+    write('articles/日本語.md', `[実演](../${demo}#EX-000028)`)
+    sync()
+    const out = path.join(site, 'site'), file = path.join(out, demo)
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    const links = ['EX-000028', 'EX-000029', 'EX-000030'].map(id => `<a href="${demo}#${id}">実演</a>`).join('')
+    fs.writeFileSync(path.join(out, 'index.html'), links)
+    fs.writeFileSync(file, html)
+    assert.equal(checkSite(site).pages, 2)
+    for (const broken of [
+      html.replace('EX-000029', 'EX-000099'),
+      html.replace('section.id = q.id;', '// section.id = q.id;'),
+      html.replace('id="questions"', 'id="other"'),
+      html.replace("$('#questions').append(section);", ''),
+      html.replace('const qs=[', 'const qs=[bad,'),
+    ]) {
+      fs.writeFileSync(file, broken)
+      assert.throws(() => checkSite(site), /missing built anchor: .*#EX-000029/)
+    }
+  })
   test('multiple demos keep distinct names and article links stay in the same tab', () => {
     const demos = ['demos/width.html', 'demos/height.html']
     const files = { 'articles/next.md': 'hash', 'demos/width.html': 'hash', 'demos/height.html': 'hash' }

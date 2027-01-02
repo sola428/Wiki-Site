@@ -18,6 +18,10 @@ export function articleDirectory(items, parents = [], progressParents = parents)
   })
 }
 
+export function articlesInGroup(articles, parents) {
+  return articles.filter(article => parents.every((name, index) => article.parents[index] === name))
+}
+
 const normalize = text => text.normalize('NFKC').toLowerCase()
 export function findArticles(articles, query) {
   const words = normalize(query).trim().split(/\s+/)

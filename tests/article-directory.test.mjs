@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { articleDirectory, findArticles, readBookmarks } from '../.vitepress/theme/article-directory.mjs'
+import { articleDirectory, articlesInGroup, findArticles, readBookmarks } from '../.vitepress/theme/article-directory.mjs'
 
 const items = [
   { text: 'ホーム', link: '/' },
@@ -40,6 +40,8 @@ test('progress keeps the sidebar chapter and section numbers without renaming ar
   assert.equal(detail.sectionNumber, 3)
   assert.equal(detail.title, '列')
   assert.deepEqual(detail.parents, ['詳細', 'HTML・CSS', 'Grid'])
+  assert.deepEqual(articlesInGroup([basic, detail, plain], basic.parents), [basic])
+  assert.deepEqual(articlesInGroup([basic, detail, plain], ['詳細', 'HTML・CSS']), [detail])
   assert.equal(plain.progressGroup, 'Figma')
   assert.equal(plain.sectionNumber, undefined)
 })

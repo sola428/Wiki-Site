@@ -11,5 +11,6 @@
   "explorer.fileNesting.patterns": {
     "package.json": "package-lock.json",
     "同期状態を確認.cmd": "sync-manifest.json, source-state.json"
-  }
+  },
+  "liveServer.settings.port": 5501
 }

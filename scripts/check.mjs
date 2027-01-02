@@ -34,10 +34,27 @@ export function checkDocs(root = ROOT) {
   console.log('Publication scope OK: ' + report.article_count + ' articles, ' + report.asset_count + ' assets, ' + report.corrections.length + ' site-only link corrections')
   return report
 }
+// The workbook demo creates one section per question. Read its JSON without running demo code.
+function collectQuizAnchors(script, ids) {
+  const data = script.match(/^\s*const\s+qs\s*=\s*(\[[\s\S]*?\])\s*;\s*$/m)
+  if (!data) return
+  const loop = script.match(/^([ \t]*)for\s*\(\s*const\s+q\s+of\s+qs\s*\)\s*\{([\s\S]*?)^\1\}/m)?.[2]
+  if (!loop || !/^\s*const\s+section\s*=\s*document\.createElement\(['"]section['"]\)/m.test(loop)
+    || !/(?:^|;)\s*section\.id\s*=\s*q\.id\s*;/m.test(loop)
+    || !/^\s*\$\(['"]#questions['"]\)\.append\(section\)/m.test(loop)) return
+  let questions
+  try { questions = JSON.parse(data[1]) } catch { return }
+  for (const q of questions) {
+    if (typeof q?.id === 'string' && /^EX-\d{6}$/.test(q.id)) ids.add(q.id)
+  }
+}
 export function inspectPage(html, { demo = false } = {}) {
   const ids = new Set(), refs = [], issues = [], icons = []
   walkHtml(parse(html), (node, a) => {
     if (a.id) ids.add(a.id)
+    if (demo && node.tagName === 'script' && !a.type && !Object.hasOwn(a, 'src') && ids.has('questions')) {
+      collectQuizAnchors(node.childNodes[0]?.value ?? '', ids)
+    }
     if (node.tagName === 'link' && /(?:^|\s)icon(?:\s|$)/i.test(a.rel)) icons.push(a.href)
     for (const key of ['href', 'src', 'data', 'poster']) if (a[key]) refs.push({ tag: node.tagName, key, ref: a[key] })
     const demoFrame = demo && node.tagName === 'iframe' && !Object.hasOwn(a, 'src') && !Object.hasOwn(a, 'srcdoc')

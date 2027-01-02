@@ -167,11 +167,21 @@ body:has(.article-finder[open], .progress-dialog[open]) { overflow: hidden; }
   color: var(--vp-c-text-2);
 }
 .article-crumbs { flex: 1 1 12rem; flex-wrap: wrap; gap: .3rem 0; overflow-wrap: anywhere; }
+.article-crumbs > span { display: flex; align-items: center; min-width: 0; }
+.article-crumbs button {
+  min-height: 1.8rem;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--vp-c-divider);
+  text-underline-offset: .22em;
+}
+.article-crumbs button:is(:hover, :focus-visible) { color: var(--vp-c-brand-1); text-decoration-color: currentColor; }
 .article-position { color: var(--vp-c-brand-1); font-variant-numeric: tabular-nums; }
 .article-crumbs span + span::before {
   content: '';
-  display: inline-block;
-  vertical-align: .14em;
+  flex: none;
   width: .4em;
   height: .4em;
   margin: 0 1em;
@@ -256,7 +266,7 @@ body:has(.article-finder[open], .progress-dialog[open]) { overflow: hidden; }
   .wiki-shell .Layout .VPDoc { padding-block: 1.35rem 3rem; }
   .article-context { font-size: .85rem; margin-bottom: .73rem; gap: .3rem .6rem; }
   .article-crumbs span + span::before { margin: 0 .65em; }
-  .article-position, .article-crumbs .article-level, .article-crumbs .article-level + span::before { display: none; }
+  .article-crumbs .article-position { display: none; }
   .wiki-shell .vp-doc h1 { font-size: clamp(1.44rem, 6.1vw, 1.8rem); line-height: 1.48; letter-spacing: -.035em; margin-bottom: .85rem; }
   .wiki-shell .vp-doc h2 { margin: 1.95rem 0 .8rem; font-size: 1.2rem; }
   .wiki-shell .vp-doc h3 { font-size: 1.13rem; }

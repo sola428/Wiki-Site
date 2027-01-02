@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 434" role="img" aria-labelledby="title desc">
+<title id="title">箱と行内の内容の配置の違い</title>
+<desc id="desc">左寄せと中央寄せを上下で比較。pのブロックの箱の外枠は同じ位置・幅で、内部の文字と画像だけが中央へ移動する。</desc>
+<style>text{font-family:system-ui,'Yu Gothic UI','Meiryo',sans-serif;fill:#283B37} .label{font-size:19px;font-weight:700}.small{font-size:16px}.main{font-size:20px;font-weight:750}.content{font-size:18px;font-weight:600}</style>
+<rect width="420" height="434" rx="16" fill="#FAFAF7"/>
+<text x="20" y="33" class="main">pの箱と、その中の内容</text>
+<text x="20" y="66" class="label">左寄せ</text>
+<rect x="20" y="79" width="380" height="124" rx="10" fill="#fff" stroke="#71817A" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="32" y="101" class="small">親の内側</text>
+<rect x="32" y="111" width="300" height="78" rx="6" fill="#E6F1F8" stroke="#436B80" stroke-width="2"/>
+<text x="42" y="132" class="small">p の箱</text>
+<rect x="42" y="140" width="140" height="36" rx="5" fill="#E2F2E9" stroke="#28624F" stroke-width="2"/>
+<text x="50" y="164" class="content">こんにちは</text>
+<rect x="149" y="145" width="27" height="26" rx="4" fill="#FCEBD9" stroke="#966239" stroke-width="2"/><path d="M152 167l7-9 5 5 6-8 4 12z" fill="#966239"/><circle cx="169" cy="151" r="2.5" fill="#966239"/>
+<text x="20" y="237" class="label">中央寄せ</text>
+<rect x="20" y="250" width="380" height="124" rx="10" fill="#fff" stroke="#71817A" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="32" y="272" class="small">親の内側</text>
+<rect x="32" y="282" width="300" height="78" rx="6" fill="#E6F1F8" stroke="#436B80" stroke-width="2"/>
+<text x="42" y="303" class="small">p の箱</text>
+<rect x="112" y="311" width="140" height="36" rx="5" fill="#E2F2E9" stroke="#28624F" stroke-width="2"/>
+<text x="120" y="335" class="content">こんにちは</text>
+<rect x="219" y="316" width="27" height="26" rx="4" fill="#FCEBD9" stroke="#966239" stroke-width="2"/><path d="M222 338l7-9 5 5 6-8 4 12z" fill="#966239"/><circle cx="239" cy="322" r="2.5" fill="#966239"/>
+<path d="M42 352H112 M252 352H322 M42 348v8 M112 348v8 M252 348v8 M322 348v8" stroke="#28624F" stroke-width="2"/>
+<text x="20" y="400" class="label">箱の位置・幅は同じ。</text><text x="20" y="422" class="small">文字と画像だけが行の中央へ移動する。</text>
+</svg>
