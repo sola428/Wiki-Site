@@ -126,7 +126,7 @@ test('card-only mode hides surrounding UI, retains the card controls, and restor
   } finally { view.dispose() }
 })
 
-test('web shortcuts grade a card once, then wait until it is due', async () => {
+test('web shortcuts grade a card once, and cycle missed cards', async () => {
   const view = mount()
   try {
     await Vue.nextTick()
@@ -141,7 +141,7 @@ test('web shortcuts grade a card once, then wait until it is due', async () => {
     view.press('ArrowRight')
     await Vue.nextTick()
     assert.equal(loadHistory(() => view.storage).history['HTML-002'], false)
-    assert(view.byClass('empty'))
+    assert.equal(view.byClass('prompt').props.innerHTML, '問題1')
     assert.equal(view.byClass('answer'), undefined)
     assert.equal(loadHistory(() => view.storage).history['HTML-001'], false)
     view.press('ArrowUp')
@@ -215,7 +215,7 @@ test('card-only grading remains usable and completion restores the full UI so th
     await Vue.nextTick()
     view.byClass('display-toggle').props.onClick()
     await Vue.nextTick()
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 6; i++) {
       view.press('ArrowDown')
       await Vue.nextTick()
       view.press(' ')
@@ -421,15 +421,12 @@ test('back restores the previous web question, saves the redo and works after co
     assert.equal(view.byClass('question-number').text, '全2問中 1問目')
     assert.equal(loadHistory(() => view.storage).history['HTML-001'], false)
     assert.equal(view.byClass('answer'), undefined)
-    view.press(' ')
-    await Vue.nextTick()
-    view.press(' ')
-    await Vue.nextTick()
+    for (let i = 0; i < 6; i++) { view.press(' '); await Vue.nextTick() }
     assert(view.byClass('empty'))
     assert(view.press('ArrowUp').defaultPrevented)
     await Vue.nextTick()
     assert.equal(view.byClass('question-number').text, '全2問中 2問目')
-    assert.equal(loadHistory(() => view.storage).history['HTML-001'], false)
+    assert.equal(loadHistory(() => view.storage).history['HTML-001'], true)
     assert.equal(loadHistory(() => view.storage).history['HTML-002'], false)
   } finally { view.dispose() }
 })
@@ -450,10 +447,7 @@ test('right swipes restore learned questions from the card and the completion pa
     await Vue.nextTick()
     assert.equal(view.byClass('prompt').props.innerHTML, '問題1')
     assert.equal(loadHistory(() => view.storage).history['HTML-001'], false)
-    view.press(' ')
-    await Vue.nextTick()
-    view.press(' ')
-    await Vue.nextTick()
+    for (let i = 0; i < 6; i++) { view.press(' '); await Vue.nextTick() }
     swipeRight(view.byClass('empty'))
     await Vue.nextTick()
     assert.equal(view.byClass('prompt').props.innerHTML, '問題2')
@@ -926,4 +920,44 @@ test('learned and count panels stay below common navigation without making the e
     }
     assert.equal(view.values.size,0)
   } finally {view.dispose()}
+})
+
+test('three marks remove each card for a pass, show completion and support undo', async () => {
+  const view = mount()
+  try {
+    await Vue.nextTick()
+    for (let pass = 1; pass <= 3; pass++) {
+      for (let n = 1; n <= 2; n++) {
+        assert.equal(view.byClass('prompt').props.innerHTML, '問題' + n)
+        view.press(' ')
+        await Vue.nextTick()
+        assert(view.byClass('pass-result').text.includes(pass + '/3'))
+        assert.equal(loadHistory(() => view.storage).history['HTML-00' + n], pass === 3)
+      }
+    }
+    assert(view.byClass('empty'))
+    view.press('ArrowUp')
+    await Vue.nextTick()
+    assert.equal(view.byClass('prompt').props.innerHTML, '問題2')
+    assert.equal(loadHistory(() => view.storage).history['HTML-002'], false)
+  } finally { view.dispose() }
+})
+
+test('exam cards keep partial marks after misses without adding Web records', async () => {
+  const view = mount(UnifiedComponent)
+  try {
+    await Vue.nextTick()
+    view.byClass('purpose-select').props.onChange({target:{value:'資格勉強'}})
+    await Vue.nextTick()
+    for (const [key, n] of [[' ',1],['ArrowRight',1],[' ',2],[' ',3]]) {
+      view.press(key)
+      await Vue.nextTick()
+      assert(view.byClass('pass-result').text.includes(n + '/3'))
+      assert.equal(loadHistory(() => view.storage).history['ITP-001'], n === 3)
+    }
+    assert(view.byClass('empty'))
+    view.press('ArrowUp')
+    await Vue.nextTick()
+    assert(view.byClass('pass-score').text.includes('2/3'))
+  } finally { view.dispose() }
 })

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { freshReview, subjectRound, missingCards, grade, resetReview, summarize, reviewQueue, nextReviewTime } from '../.vitepress/theme/flashcard-review.mjs'
+import { freshReview, subjectRound, missingCards, grade, resetReview, summarize, reviewQueue } from '../.vitepress/theme/flashcard-review.mjs'
 import { createStudy } from '../.vitepress/theme/flashcard-state.mjs'
 
 const first = { id: 'CSS-001', dependsOn: [] }
@@ -10,33 +10,29 @@ const cards = [first, second]
 const answer = (state, ok, now, ms = 600, revealed = false) =>
   grade(state, first.id, 'CSS', ok, { ms, revealed }, now)
 
-test('direct 500 ms response delays review but revealing, leaving or taking longer does not', () => {
+test('direct 500 ms response counts as fast but revealing, leaving or taking longer does not', () => {
   for (const [ms, shown, fast] of [[500,false,true], [501,false,false], [100,true,false], [null,false,false]]) {
     const e = answer(freshReview(), true, 1, ms, shown)
     assert.equal(e.fast, fast)
-    assert.equal(e.due, 1 + (fast ? 300000 : 60000))
   }
 })
 
-test('a miss returns after 20 seconds or two intervening answers; three cumulative successes rest a day', () => {
+test('three passes wait for the remaining cards, preserve hits on misses and stop after three', () => {
   const state = freshReview()
-  const study = { history: {}, review: state, cards }
-  let t = answer(state, true, 20000).due
-  const miss = answer(state, false, t)
-  assert.equal(miss.hits, 1)
-  assert.equal(nextReviewTime(study), t + 20000)
-  assert.deepEqual(reviewQueue(study, cards, t + 19999), [])
-  state.answers += 2
-  assert.deepEqual(reviewQueue(study, cards, t + 1000), [first.id])
-  t = answer(state, true, t + 1000).due
-  const third = answer(state, true, t, 20)
-  assert.equal(third.hits, 3)
-  assert.equal(third.due, t + 86400000)
-  study.history[first.id] = true
-  assert.deepEqual(reviewQueue(study, cards, third.due - 1), [])
-  assert.deepEqual(reviewQueue(study, cards, third.due), [first.id])
-  study.history['HTML-001'] = true
-  assert.deepEqual(reviewQueue(study, cards, third.due), [first.id, second.id])
+  const other = { id: 'CSS-003' }
+  const deck = [first, other, second]
+  const study = { history: {}, review: state, cards: deck }
+  for (let pass = 1; pass <= 3; pass++) {
+    assert.deepEqual(reviewQueue(study, deck), [first.id, other.id])
+    assert.equal(answer(state, true, pass).hits, pass)
+    assert.deepEqual(reviewQueue(study, deck), [other.id])
+    assert.equal(grade(state, other.id, 'CSS', false, {}, pass).hits, pass - 1)
+    assert.deepEqual(reviewQueue(JSON.parse(JSON.stringify(study)), deck), [other.id])
+    grade(state, other.id, 'CSS', true, {}, pass)
+  }
+  assert.deepEqual(reviewQueue(study, deck), [])
+  study.history[first.id] = study.history['HTML-001'] = true
+  assert.deepEqual(reviewQueue(study, deck), [second.id])
 })
 
 test('legacy mastery unlocks dependencies without inventing logs; subject reset keeps other subjects and exam records', () => {
