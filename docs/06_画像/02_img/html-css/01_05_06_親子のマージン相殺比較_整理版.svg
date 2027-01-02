@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="477" height="689" viewBox="0 0 360 520" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1040" viewBox="0 0 360 520" role="img" aria-labelledby="title desc">
   <title id="title">親子の上マージンを比較する</title>
   <desc id="desc">親の上マージン20px、子の上マージン40px。通常のブロック配置では相殺して親と子の上端が40px。Flex・Gridでは親の上端が20px、子の上端が60px。</desc>
   <defs>

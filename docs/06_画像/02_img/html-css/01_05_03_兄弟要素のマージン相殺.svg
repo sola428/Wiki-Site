@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="429" viewBox="0 0 400 260" role="img" aria-labelledby="title desc">
 <title id="title">兄弟要素の間隔は40px</title>
 <desc id="desc">上の要素は下に40px、下の要素は上に30pxを指定。左の矢印は上から下へ40px、右の矢印は下から上へ30pxを示す。両方が収まる間隔は40px。薄い背景と矢印は説明用。</desc>
 <rect width="400" height="260" rx="14" fill="#FAFAF7"/>
